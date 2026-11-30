@@ -25,6 +25,15 @@ function debounce(fn, delay) {
 }
 
 export function initHeader(){
+  // ✅ Защита от двойной инициализации.
+  // На страницах товара и checkout хедер подгружали два скрипта сразу
+  // (main.js + product.js / checkout.js). В зависимости от того, кто успевал
+  // первым, initHeader вызывался дважды на одном и том же хедере —
+  // на бургер вешалось два обработчика, клик открывал и сразу закрывал меню.
+  const header = document.querySelector('.header');
+  if (!header || header.dataset.initialized) return;
+  header.dataset.initialized = 'true';
+
   const dropdown = document.querySelector('.lang-dropdown');
   
   if (!dropdown) {

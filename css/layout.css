@@ -18,7 +18,9 @@ body {
     background-color: var(--color-white);
     z-index: 12000;
     width: 100%;
-    padding: 1vw 10vw;
+    /* Боковой отступ считается от ширины контейнера, поэтому всегда совпадает
+       с отступом контента: 10vw на десктопе (контейнер 80vw), 5vw на мобилке (90vw) */
+    padding: 1vw calc((100vw - var(--container-width)) / 2);
 }
 
 .header__container {

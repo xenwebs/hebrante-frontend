@@ -7,6 +7,10 @@ export function initFooter() {
 
   if (!form || !input) return
 
+  // ✅ Защита от двойной инициализации (см. комментарий в header.js)
+  if (form.dataset.initialized) return
+  form.dataset.initialized = "true"
+
   // Переключает состояние формы: когда в инпуте корректный email,
   // инпут становится прозрачным, а кнопка — белой (стили в CSS)
   const updateFilledState = () => {

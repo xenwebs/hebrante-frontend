@@ -444,26 +444,9 @@ function initProductUI(product) {
 document.addEventListener("DOMContentLoaded", async () => {
   initLanguage()
 
-  const headerContainer = document.getElementById("header")
-  if (headerContainer && !headerContainer.innerHTML.trim()) {
-    const res = await fetch("/components/header.html")
-    const html = await res.text()
-    headerContainer.innerHTML = html
-
-    const { initHeader } = await import("./header.js")
-    initHeader()
-  }
-
-  const footerContainer = document.getElementById("footer")
-  if (footerContainer && !footerContainer.innerHTML.trim()) {
-    const res = await fetch("/components/footer.html")
-    const html = await res.text()
-    footerContainer.innerHTML = html
-
-    const { initFooter } = await import("./footer.js")
-    initFooter()
-  }
-
+  // Хедер и футер загружает и инициализирует main.js (он подключён на этой же странице).
+  // Раньше они грузились здесь второй раз — из-за гонки между скриптами
+  // бургер-меню на части страниц товара не открывалось.
   await loadProduct()
 })
 
