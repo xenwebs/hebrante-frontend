@@ -26,15 +26,21 @@ const HB_LOGO_SVG = `
 
 // ---------- анимация логотипа ----------
 class LogoAnimation {
+  // Надпись проявляется параллельно с нитями, а не после них —
+  // иначе при быстрой загрузке она видна долю секунды перед fade.
+  //  draw/stagger — прорисовка одной нити и сдвиг между нитями
+  //  word/wordDelay/wordStagger — проявление букв (длительность, старт, сдвиг между буквами)
+  //  hold — пауза на целом логотипе перед скрытием
+  static FULL  = { draw: 1300, stagger: 360, word: 1100, wordDelay: 500, wordStagger: 45, hold: 500 };
+  static QUICK = { draw: 650,  stagger: 150, word: 500,  wordDelay: 0,   wordStagger: 0,  hold: 0 };
+
   constructor(root, mode) {
     this.root = root;
     this.mode = mode;                       // 'full' | 'quick' | 'static'
     this.letters = [...root.querySelectorAll('.hb-letter')];
     this.order = [1, 0, 2];                 // средняя нить, внешняя, внутренняя
     this.ease = 'cubic-bezier(.65,0,.35,1)';
-    this.timing = mode === 'full'
-      ? { draw: 1300, stagger: 360, word: 650, wordStagger: 55, hold: 450 }
-      : { draw: 650, stagger: 150, word: 400, wordStagger: 25, hold: 0 };
+    this.timing = mode === 'full' ? LogoAnimation.FULL : LogoAnimation.QUICK;
     this.runId = 0;
 
     // для каждой нити: 3 участка и их доля во всей длине нити (0…1),
@@ -74,12 +80,12 @@ class LogoAnimation {
   }
 
   wordAnim() {
-    const { word, wordStagger } = this.timing;
+    const { word, wordDelay, wordStagger } = this.timing;
     return Promise.all(this.letters.map((el, k) =>
       el.animate(
-        [{ opacity: 0, transform: 'translateY(18px)' },
+        [{ opacity: 0, transform: 'translateY(10px)' },
          { opacity: 1, transform: 'translateY(0)' }],
-        { duration: word, delay: k * wordStagger, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }
+        { duration: word, delay: wordDelay + k * wordStagger, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }
       ).finished));
   }
 
@@ -101,14 +107,14 @@ class LogoAnimation {
     const wait = ms => new Promise(r => setTimeout(r, ms));
 
     try {
-      await this.threadsAnim('draw');
+      // вступление: нити рисуются, надпись проявляется одновременно с ними
+      await Promise.all([this.threadsAnim('draw'), this.wordAnim()]);
       while (alive() && !isReady()) {          // контент ещё грузится — нити бегут
         await wait(250);
         if (!alive() || isReady()) break;
         await this.threadsAnim('cycle');
       }
       if (!alive()) return false;
-      await this.wordAnim();
       await wait(this.timing.hold);
       return alive();
     } catch (e) {
@@ -188,7 +194,7 @@ class GlobalPreloader {
     // перезапускаем быструю прорисовку
     if (wasHidden && restart && this.logo && this.logo.mode !== 'static') {
       this.logo.mode = 'quick';
-      this.logo.timing = { draw: 650, stagger: 150, word: 400, wordStagger: 25, hold: 0 };
+      this.logo.timing = LogoAnimation.QUICK;
       this.startAnimation();
     }
   }
