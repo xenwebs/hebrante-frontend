@@ -21,6 +21,12 @@ export function translatePage() {
     // ✅ Используй innerHTML чтобы обработать &nbsp; и ссылки
     el.innerHTML = text;
   });
+
+  // aria-label для кнопок без текста (например, бургер-меню)
+  document.querySelectorAll('[data-i18n-aria-label]').forEach(el => {
+    const key = el.getAttribute('data-i18n-aria-label');
+    if (translations[key]) el.setAttribute('aria-label', translations[key]);
+  });
 }
 
 export async function switchLanguage(lang) {

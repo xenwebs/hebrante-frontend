@@ -241,5 +241,6 @@
   "oc_print": "Print order",
   "oc_error_no_id": "We couldn't find your order number.",
   "oc_error_load": "We couldn't load your order details right now.",
-  "oc_error_note": "If you already completed the payment, your order is registered. Save this number and write to us if you need help."
+  "oc_error_note": "If you already completed the payment, your order is registered. Save this number and write to us if you need help.",
+  "menu_label": "Menu"
 }

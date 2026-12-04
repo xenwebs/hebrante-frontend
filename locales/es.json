@@ -241,5 +241,6 @@
   "oc_print": "Imprimir pedido",
   "oc_error_no_id": "No encontramos el número de tu pedido.",
   "oc_error_load": "No pudimos cargar los detalles de tu pedido en este momento.",
-  "oc_error_note": "Si ya realizaste el pago, tu pedido está registrado. Guarda este número y escríbenos si necesitas ayuda."
+  "oc_error_note": "Si ya realizaste el pago, tu pedido está registrado. Guarda este número y escríbenos si necesitas ayuda.",
+  "menu_label": "Menú"
 }
