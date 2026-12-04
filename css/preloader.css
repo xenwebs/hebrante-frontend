@@ -23,95 +23,52 @@
 
 .preloader-container {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 24px;
-  animation: slideInPreloader 0.6s ease-out;
-}
-
-@keyframes slideInPreloader {
-  from {
-    opacity: 0;
-    transform: translateY(-20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Лого */
-.preloader-logo-wrapper {
-  width: 8vw;
-  height: auto;
-  flex-shrink: 0;
-  display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.preloader-logo-wrapper img {
-    max-width: 100%;
-    max-height: 100%;
-    width: auto;
-    height: auto;
-    object-fit: contain;
+/* Лого — SVG вставляет js/preloader.js */
+.hb-logo {
+  display: block;
+  width: 14vw;
+  height: auto;
+  overflow: visible;
 }
 
-@keyframes fadeInOut {
-  0%, 100% {
-    opacity: 0.6;
+.hb-thread,
+.hb-letter {
+  fill: var(--color-black, #21271B);
+}
+
+/* статичная полоса вдоль участка нити — ограничивает маску участка */
+.hb-band {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 15;
+  stroke-linecap: round;
+}
+
+/* анимируемое «перо»: stroke-dashoffset 1 = скрыто, 0 = нарисовано */
+.hb-guide {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 18;
+  stroke-linecap: butt;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+}
+
+.hb-letter {
+  opacity: 0;
+  transform-box: fill-box;
+}
+
+/* prefers-reduced-motion — статичный логотип */
+.hb-logo.is-static .hb-guide { stroke-dashoffset: 0; }
+.hb-logo.is-static .hb-letter { opacity: 1; }
+
+@media (max-width: 768px) {
+  .hb-logo {
+    width: 44vw;
   }
-  50% {
-    opacity: 1;
-  }
-}
-
-/* Текст */
-.preloader-text {
-    font-family: var(--font-main);
-    font-size: var(--text-md);
-    color: var(--color-black);
-    text-transform: var(--text-uppercase);
-    margin: 0;
-    font-weight: var(--text-light);
-}
-
-/* Прогресс-бар */
-.progress-bar {
-  width: 15vw;
-  height: 5px;
-  background: #e5e5e5;
-  border-radius: 2px;
-  overflow: hidden;
-}
-
-.progress-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #21271B, #8B6F47);
-  border-radius: 2px;
-  animation: progressAnimation 2s ease-in-out infinite;
-}
-
-@keyframes progressAnimation {
-  0% {
-    width: 0%;
-  }
-  50% {
-    width: 70%;
-  }
-  100% {
-    width: 100%;
-  }
-}
-
-@media (max-width: 768px) { 
-    .preloader-logo-wrapper {
-        width: 30vw;
-        height: auto;
-        flex-shrink: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-    }
 }
