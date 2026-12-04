@@ -568,12 +568,11 @@ async function handleSubmit(e, cart) {
     console.log("🔄 Creando pedido...")
     const order = await createOrder(cart)
 
-    // v5 → documentId; если v4, documentId не будет и возьмётся числовой id
-    const orderRef = order.data.documentId || order.data.id
+    const orderRef = order.documentId
     console.log("✅ Pedido creado! Ref:", orderRef)
 
-    // 2️⃣ Передаём в Bold именно orderRef
-    await processPaymentWithBold(cart, null, orderRef)
+    // 2️⃣ В Bold передаём итог, посчитанный сервером
+    await processPaymentWithBold(orderRef, order.total)
 
     // Кнопка Bold вставлена — не оставляем «Creando pedido...» висеть вечно:
     // человек должен понять, что заказ создан и надо нажать кнопку оплаты
@@ -589,6 +588,10 @@ async function handleSubmit(e, cart) {
       clearPromoCode(cart)
       const reason = promoErrorMessage({ error: error.code.slice("promo_".length) })
       showError(`${reason}. Se quitó el descuento; revisa el total y confirma el pedido de nuevo.`)
+    } else if (error.code === "product_unavailable") {
+      showError("Uno de los productos de tu carrito ya no está disponible. Revisa el carrito e intenta de nuevo.")
+    } else if (error.code === "invalid_email") {
+      showError("Revisa tu correo electrónico.")
     } else {
       showError("Error al procesar el pedido. Por favor intenta de nuevo.")
     }
@@ -640,19 +643,8 @@ async function initBold() {
   })
 }
 
-async function processPaymentWithBold(cart, formData, orderId) {
-  const shippingMethod = document.querySelector('input[name="shipping"]').value || "standard"
-
-  const subtotal = cart.reduce(
-    (sum, item) => sum + (item.price * item.quantity),
-    0
-  )
-  const shippingCost = shippingCosts[shippingMethod] || 0
-
-  // Aplicar descuento (según productos aplicables)
-  const discount = calculateDiscount(cart, discountPercent, promoApplicableProductIds)
-  const subtotalAfterDiscount = subtotal - discount
-  const total = subtotalAfterDiscount + shippingCost
+// total — итог, который посчитал сервер в create-order (не браузер)
+async function processPaymentWithBold(orderId, total) {
 
   localStorage.setItem("lastOrderTotal", String(total)) // ← для Pixel на странице подтверждения
 
@@ -743,148 +735,40 @@ function collectFormData() {
   }
 }
 
+// Заказ создаёт сервер (Netlify-функция create-order): он сам берёт цены
+// из Strapi, проверяет промокод и считает итог. Отсюда уходит только
+// «что, какого размера, сколько» + данные покупателя.
+// Возвращает { documentId, subtotal, discount, shippingCost, total }.
 async function createOrder(cart) {
-  try {
-    const shippingMethod = document.querySelector('input[name="shipping"]').value || "standard"
-    const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0)
-    const shippingCost = shippingCosts[shippingMethod] || 0
-    
-    // Aplicar descuento al subtotal (según productos aplicables)
-    const discount = calculateDiscount(cart, discountPercent, promoApplicableProductIds)
-    const subtotalAfterDiscount = subtotal - discount
-    const total = subtotalAfterDiscount + shippingCost
+  const shippingMethod = document.querySelector('input[name="shipping"]').value || "standard"
 
-    const orderData = {
-      data: {
-        // Contact info
-        email: document.getElementById("email").value,
-        phone: document.getElementById("phone").value,
-
-        // Shipping info
-        firstName: document.getElementById("firstName").value,
-        lastName: document.getElementById("lastName").value,
-        street: document.getElementById("street").value,
-        apartment: document.getElementById("apartment").value || "",
-        city: document.getElementById("city").value,
-        state: document.getElementById("state").value,
-        zip: document.getElementById("zip").value,
-
-        // Shipping info
-        shippingMethod,
-        
-        // Status (pending payment)
-        orderStatus: "pending",
-
-        // Items
-        items: cart,
-        
-        // Totals
-        subtotal,
-        discount,
-        shippingCost,
-        total,
-
-        // Promo code (if applied)
-        ...(appliedPromoCode && {
-          promoCode: appliedPromoCode,
-          discountPercent: discountPercent
-        })
-        }
-    }
-
-    console.log("📤 Enviando pedido a Strapi:", orderData)
-
-    const response = await fetchWithTimeout(`${API_URL}/api/orders`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(orderData)
-    }, 15000)
-
-    if (!response.ok) {
-      const errorData = await response.json()
-      throw new Error(errorData.error?.message || "La creación del pedido falló")
-    }
-
-    const result = await response.json()
-    console.log("✅ Pedido creado:", result)
-
-    return result
-
-  } catch (error) {
-    console.error("Error al crear pedido:", error)
-    throw error
-  }
-}
-
-// ==================== PAYMENT CONFIRMATION ====================
-// ✅ НОВАЯ ФУНКЦИЯ: обновить заказ с данными платежа
-
-export async function updateOrderWithPayment(orderId, paymentData) {
-  const updateData = {
-    data: {
-      orderStatus: "paid",                          // значение ДОЛЖНО быть в enum поля orderStatus
-      paymentId: String(paymentData.paymentId || ""),       // text
-      paymentMethod: String(paymentData.paymentMethod || "Bold"), // text
-      paidAt: new Date().toISOString(),             // datetime, ISO-8601 — Strapi принимает
-      paymentDetails: paymentData                   // JSON-поле принимает объект как есть
-    }
+  const payload = {
+    customer: collectFormData(),
+    shippingMethod,
+    promoCode: appliedPromoCode || "",
+    items: cart.map(item => ({ id: item.id, size: item.size, quantity: item.quantity }))
   }
 
-  // ⚠️ Strapi v5: orderId здесь должен быть documentId, не числовой id!
-  const response = await fetch(`${API_URL}/api/orders/${orderId}`, {
-    method: "PUT",
+  console.log("📤 Enviando pedido a create-order:", payload)
+
+  const response = await fetchWithTimeout(`/.netlify/functions/create-order`, {
+    method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(updateData)
-  })
+    body: JSON.stringify(payload)
+  }, 20000)
+
+  const result = await response.json().catch(() => ({}))
 
   if (!response.ok) {
-    const errorData = await response.json().catch(() => ({}))
-    throw new Error(errorData.error?.message || `Update falló: HTTP ${response.status}`)
+    // Код причины от сервера: promo_expired, product_unavailable, invalid_email, ...
+    const err = new Error(`create-order HTTP ${response.status}`)
+    err.code = result.error
+    err.item = result.item
+    throw err
   }
-  return response.json()
-}
 
-// ✅ НОВАЯ ФУНКЦИЯ: обновить сток в Google Sheets после успешного платежа
-
-export async function updateStockAfterPayment(cart, orderId) {
-  try {
-    console.log("🔄 Actualizando stock en Google Sheets...")
-
-    for (const item of cart) {
-      // Вычитай количество из стока
-      const updateData = {
-        productId: item.id,
-        size: item.size,
-        quantityDecrement: item.quantity,
-        orderId: orderId,
-        reason: "payment_completed"
-      }
-
-      const response = await fetch(`/.netlify/functions/update-stock`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(updateData)
-      })
-
-      if (!response.ok) {
-        console.warn(`⚠️ Error al actualizar stock para ${item.title}`)
-        continue
-      }
-
-      const result = await response.json()
-      console.log(`✅ Stock actualizado para ${item.title}:`, result)
-    }
-
-    return true
-
-  } catch (error) {
-    console.error("Error al actualizar stock:", error)
-    return false
-  }
+  console.log("✅ Pedido creado:", result)
+  return result
 }
 
 // ==================== UTILITIES ====================
