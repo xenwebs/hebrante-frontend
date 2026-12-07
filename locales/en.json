@@ -252,5 +252,6 @@
   "search_count_many": "{n} results",
   "search_empty": "No results for “{q}”.",
   "search_error": "We couldn't load the products. Try again.",
-  "search_sold_out": "Sold out"
+  "search_sold_out": "Sold out",
+  "search_see_all": "See all"
 }

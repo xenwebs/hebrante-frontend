@@ -252,5 +252,6 @@
   "search_count_many": "{n} resultados",
   "search_empty": "No encontramos «{q}».",
   "search_error": "No pudimos cargar los productos. Intenta de nuevo.",
-  "search_sold_out": "Agotado"
+  "search_sold_out": "Agotado",
+  "search_see_all": "Ver todos"
 }

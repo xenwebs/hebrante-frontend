@@ -24,14 +24,14 @@ const FALLBACK = {
     search_collections: "Colecciones:", search_all: "Ver todo",
     search_count_one: "1 resultado", search_count_many: "{n} resultados",
     search_empty: "No encontramos «{q}».", search_error: "No pudimos cargar los productos. Intenta de nuevo.",
-    search_sold_out: "Agotado"
+    search_sold_out: "Agotado", search_see_all: "Ver todos"
   },
   en: {
     search_open: "Search", search_placeholder: "Search", search_close: "Close",
     search_collections: "Collections:", search_all: "View all",
     search_count_one: "1 result", search_count_many: "{n} results",
     search_empty: "No results for “{q}”.", search_error: "We couldn't load the products. Try again.",
-    search_sold_out: "Sold out"
+    search_sold_out: "Sold out", search_see_all: "See all"
   }
 }
 
@@ -62,6 +62,37 @@ function pickImageUrl(img) {
 
 let productsPromise = null
 
+// Сырой товар из Strapi → объект, по которому удобно искать.
+// raw — исходный товар: страница каталога рендерит его обычной карточкой.
+function toSearchable(item, order) {
+  const product = {
+    raw: item,
+    order,
+    slug: item.slug,
+    titleEs: item.title || "",
+    titleEn: item.title_en || item.title || "",
+    price: item.price,
+    discount_percent: item.discount_percent || 0,
+    image: pickImageUrl(item.images?.[0]),
+    stock_by_size: item.stock_by_size,
+    onesize: item.onesize || false,
+    collection: item.collection?.slug ? {
+      slug: item.collection.slug,
+      nameEs: item.collection.name || "",
+      nameEn: item.collection.name_en || item.collection.name || ""
+    } : null
+  }
+  product.soldOut = isSoldOutForCard(product)
+  product.titleNorm = normalize(`${product.titleEs} ${product.titleEn}`)
+  product.haystack = normalize([
+    product.titleEs, product.titleEn,
+    product.collection?.nameEs, product.collection?.nameEn
+  ].join(" "))
+  return product
+}
+
+const catalogUrl = (query) => `/pages/all.html?q=${encodeURIComponent(query.trim())}`
+
 function loadProducts() {
   if (!productsPromise) {
     productsPromise = fetch("/.netlify/functions/get-products?context=catalog")
@@ -69,31 +100,7 @@ function loadProducts() {
         if (!res.ok) throw new Error(`get-products ${res.status}`)
         return res.json()
       })
-      .then(json => (json.data || []).map((item, order) => {
-        const product = {
-          order,
-          slug: item.slug,
-          titleEs: item.title || "",
-          titleEn: item.title_en || item.title || "",
-          price: item.price,
-          discount_percent: item.discount_percent || 0,
-          image: pickImageUrl(item.images?.[0]),
-          stock_by_size: item.stock_by_size,
-          onesize: item.onesize || false,
-          collection: item.collection?.slug ? {
-            slug: item.collection.slug,
-            nameEs: item.collection.name || "",
-            nameEn: item.collection.name_en || item.collection.name || ""
-          } : null
-        }
-        product.soldOut = isSoldOutForCard(product)
-        product.titleNorm = normalize(`${product.titleEs} ${product.titleEn}`)
-        product.haystack = normalize([
-          product.titleEs, product.titleEn,
-          product.collection?.nameEs, product.collection?.nameEn
-        ].join(" "))
-        return product
-      }))
+      .then(json => (json.data || []).map(toSearchable))
       .catch(err => {
         productsPromise = null // при следующем открытии попробуем ещё раз
         throw err
@@ -233,9 +240,11 @@ export function initSearch() {
       results.innerHTML = ""
       return
     }
-    status.textContent = lastResults.length === 1
+    const count = lastResults.length === 1
       ? t("search_count_one")
       : t("search_count_many", { n: lastResults.length })
+    status.innerHTML = `${escapeHTML(count)}
+      <a class="search__link" href="${catalogUrl(query)}">${escapeHTML(t("search_see_all"))}</a>`
     results.innerHTML = lastResults.map(cardHTML).join("")
   }
 
@@ -292,13 +301,11 @@ export function initSearch() {
     timer = setTimeout(render, 80)
   })
 
-  // Enter — открыть первый результат
+  // Enter — страница каталога со всеми результатами (/pages/all.html?q=…)
   form.addEventListener("submit", (e) => {
     e.preventDefault()
-    clearTimeout(timer)
-    render()
-    const first = results.querySelector(".search-card")
-    if (first) window.location.href = first.href
+    if (!normalize(input.value)) return
+    window.location.href = catalogUrl(input.value)
   })
 
   document.addEventListener("keydown", (e) => {
@@ -338,4 +345,100 @@ export function initSearch() {
       button.setAttribute("aria-expanded", "false")
     }
   })
+}
+
+
+// ============================================
+// ПОИСК НА СТРАНИЦЕ КАТАЛОГА (/pages/all.html?q=…)
+// ============================================
+//
+// Вместо заголовка «TODO» показываем большое поле поиска с запросом,
+// а сетку товаров рендерит products.js обычными карточками (renderGrid).
+// Правка текста в поле фильтрует сетку на месте и обновляет ?q= в адресе.
+
+let catalogState = null
+
+export function mountCatalogSearch({ items, initialQuery, renderGrid }) {
+  const section = document.querySelector(".container__catalog")
+  const title = section?.querySelector("h1")
+  if (!section) return
+
+  const list = items.map(toSearchable)
+
+  // Повторный вызов (смена языка, двойной вызов renderAllProducts) —
+  // только обновляем данные и перерисовываем с тем, что уже в поле
+  if (catalogState) {
+    catalogState.list = list
+    catalogState.renderGrid = renderGrid
+    catalogState.applyTexts()
+    catalogState.update()
+    return
+  }
+
+  const box = document.createElement("div")
+  box.className = "catalog-search"
+  box.innerHTML = `
+    <form class="catalog-search__bar" role="search" action="/pages/all.html">
+      <input class="catalog-search__input" type="search" name="q" autocomplete="off"
+             autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search">
+    </form>
+    <p class="catalog-search__status" aria-live="polite"></p>`
+  if (title) {
+    title.hidden = true
+    title.after(box)
+  } else {
+    section.prepend(box)
+  }
+
+  const input = box.querySelector(".catalog-search__input")
+  const status = box.querySelector(".catalog-search__status")
+  input.value = initialQuery
+  let timer = null
+
+  const state = catalogState = {
+    list,
+    renderGrid,
+    applyTexts() {
+      input.placeholder = t("search_placeholder")
+      input.setAttribute("aria-label", t("search_placeholder"))
+    },
+    update() {
+      const query = input.value
+      const q = query.trim()
+
+      // Адрес всегда отражает запрос: им можно поделиться, «назад» работает
+      const url = q ? catalogUrl(q) : "/pages/all.html"
+      if (location.pathname + location.search !== url) history.replaceState(null, "", url)
+      document.title = q ? `HEBRANTE. ${t("search_open")}: ${q}` : "HEBRANTE. All"
+
+      if (!normalize(q)) {
+        status.innerHTML = ""
+        state.renderGrid(state.list.map(p => p.raw))
+        return
+      }
+
+      const found = search(state.list, q)
+      state.renderGrid(found.map(p => p.raw))
+
+      status.innerHTML = found.length
+        ? escapeHTML(found.length === 1 ? t("search_count_one") : t("search_count_many", { n: found.length }))
+        : `${escapeHTML(t("search_empty", { q }))}
+           <a class="search__link" href="/pages/all.html">${escapeHTML(t("search_all"))}</a>`
+    }
+  }
+
+  input.addEventListener("input", () => {
+    clearTimeout(timer)
+    timer = setTimeout(state.update, 150)
+  })
+
+  box.querySelector("form").addEventListener("submit", (e) => {
+    e.preventDefault()
+    clearTimeout(timer)
+    state.update()
+    input.blur() // на телефоне прячем клавиатуру, чтобы были видны результаты
+  })
+
+  state.applyTexts()
+  state.update()
 }

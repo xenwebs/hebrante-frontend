@@ -4035,6 +4035,62 @@ body.search-open {
     }
 }
 
+/* Поиск на странице каталога: поле вместо заголовка «TODO» */
+.catalog-search {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+}
+
+.catalog-search__bar {
+    border-bottom: var(--border-black);
+}
+
+.catalog-search__input {
+    width: 100%;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    outline: none;
+    background: transparent;
+    -webkit-appearance: none;
+    appearance: none;
+    font-family: var(--font-main);
+    font-size: var(--h1);
+    font-weight: var(--text-light);
+    text-transform: var(--text-uppercase);
+    line-height: 1.2;
+    color: var(--color-black);
+}
+
+.catalog-search__input::placeholder {
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    text-transform: inherit;
+    color: var(--color-price-old);
+    opacity: 1;
+}
+
+.catalog-search__input::-webkit-search-cancel-button,
+.catalog-search__input::-webkit-search-decoration {
+    -webkit-appearance: none;
+}
+
+.catalog-search__status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs) var(--space-lg);
+    font-family: var(--font-main);
+    font-size: var(--text-lg);
+    font-weight: var(--text-light);
+    text-transform: var(--text-uppercase);
+    color: var(--color-price-old);
+}
+
+.catalog-search__status:empty { display: none; }
+
 @media (prefers-reduced-motion: reduce) {
     .search,
     .search__overlay,
