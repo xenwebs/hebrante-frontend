@@ -1,5 +1,6 @@
 import { productCard } from "../components/product-card.js"
 import { getLanguage } from "./lang.js"
+import { mountCatalogSearch } from "./search.js"
 
 const API_URL = "https://proper-gem-a18dd78c57.strapiapp.com"
 
@@ -45,14 +46,29 @@ export async function renderAllProducts(){
     const res = await fetch(`/.netlify/functions/get-products?context=catalog`)
     const data = await res.json()
 
-    const products = mapProducts(data.data, lang)
-
     // Один грид на всю страницу — CSS сам разложит карточки по строкам
     const grid = document.querySelector("[data-all-products]")
     if (!grid) {
       console.warn("⚠️ Грид [data-all-products] не найден")
       return
     }
+
+    // ✅ Результаты поиска: /pages/all.html?q=jersey
+    // Та же страница и та же сетка, только вместо заголовка — поле поиска
+    const params = new URLSearchParams(window.location.search)
+    if (params.has("q")) {
+      mountCatalogSearch({
+        items: data.data,
+        initialQuery: params.get("q") || "",
+        renderGrid: (items) => {
+          const list = mapProducts(items, getLanguage())
+          grid.innerHTML = list.map((p, i) => productCard(p, i)).join("")
+        }
+      })
+      return
+    }
+
+    const products = mapProducts(data.data, lang)
 
     // index попадает в productCard вторым аргументом —
     // первые карточки рендерятся с loading="eager"

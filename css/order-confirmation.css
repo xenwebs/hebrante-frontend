@@ -10,7 +10,7 @@
     width: 100%;
     max-width: var(--container-width);
     margin: 0 auto;
-    padding: 8vh 10vw 14vh;
+    padding: var(--page-top, 6vh) 10vw 14vh;
 
     display: flex;
     justify-content: center;
@@ -287,7 +287,7 @@ div.confirmation-item__image {
 
 @media (max-width: 768px) {
     .container-confirmation {
-        padding: 5vh 6vw 10vh;
+        padding: var(--page-top, 6vh) 6vw 10vh;
     }
 
     .confirmation-item__image {

@@ -1,3 +1,20 @@
+/* =================== FONT =================== */
+/* Mohave с исправленными вертикальными метриками.
+   У оригинального Mohave под базовой линией зарезервировано много места,
+   поэтому заглавные буквы (а у нас почти весь текст капсом) визуально
+   сидят выше центра строки — в кнопках, бейджах и полях текст «уезжал» вверх.
+   В этой версии ascent/descent пересчитаны так, что центр строки совпадает
+   с центром заглавных букв. Высота строки при этом та же, что у оригинала,
+   так что размеры блоков и вёрстка не меняются.
+   Файл собран из Mohave (SIL Open Font License 1.1). */
+@font-face {
+    font-family: 'Mohave Hebrante';
+    src: url('/assets/fonts/mohave-hebrante.woff2') format('woff2');
+    font-weight: 300 700;
+    font-style: normal;
+    font-display: swap;
+}
+
 :root {
 
     /* =================== COLORS =================== */
@@ -9,7 +26,7 @@
 
     /* =================== TYPOGRAPHY =================== */
 
-    --font-main: 'Mohave', sans-serif;
+    --font-main: 'Mohave Hebrante', 'Mohave', sans-serif;
 
     /* sizes */
     --text-sm: 0.8vw;
@@ -60,11 +77,21 @@
     --height-xs: 2vh;
     --height-xxs: 1vh;
 
+    /* =========== ОТСТУПЫ ЗАГОЛОВКОВ СТРАНИЦ =========== */
+    /* от хедера до заголовка страницы — одинаково на всех разделах */
+    --page-top: 6vh;
+    /* от заголовка до контента */
+    --title-gap: 6vh;           /* основной: коллекции, марка, история, тексты-блоки */
+    --title-gap-grid: 8vh;      /* сетки товаров: в фото и так много воздуха */
+    --title-gap-checkout: 6vh;  /* checkout: под заголовком сразу подзаголовок формы */
+    --title-gap-commerce: 4vh;  /* корзина */
+    --title-gap-text: 4vh;      /* политики: заголовок → первый абзац */
+
     --container-width: 80vw;
     --container__politics-width: 30vw;
     --container__brand-width: 80vw;
     
-    --brand-top: 6vh;
+    --brand-top: var(--page-top);
  
     /* ширина текстовой колонки */
     --brand-text-col: 20vw;
@@ -82,7 +109,13 @@
         --text-sm: 3vw;
         --text-md: 3.5vw;
         --text-lg: 4vw;
-        --h1: 8vw;
+        --h1: 9vw;
+
+        /* сетка товаров на мобильном ближе к заголовку, чем на десктопе */
+        --title-gap-grid: 5vh;
+
+        /* от хедера до заголовка на мобильном чуть меньше, чем на десктопе */
+        --page-top: 4vh;
         --h2: 6vw;
         --h3: 4.5vw;
 
@@ -145,6 +178,12 @@ body {
     font-size: var(--h1);
     font-weight: var(--text-light);
     text-transform: var(--text-uppercase);
+    /* Было normal (≈1.39 у Mohave): в многострочных заголовках строки слишком расходились.
+       padding возвращает ту часть высоты, которую убрал line-height, — поэтому
+       отступы вокруг однострочных заголовков остаются ровно такими же, как были,
+       а сжимается только расстояние между строками */
+    line-height: 1.1;
+    padding-block: calc((1.393em - 1.1em) / 2);
 }
 
 .h2 {
@@ -152,6 +191,9 @@ body {
     font-size: var(--h2);
     font-weight: var(--text-light);
     text-transform: var(--text-uppercase);
+    /* Чуть плотнее normal (≈1.39), но мягче, чем у h1. padding — как у .h1 */
+    line-height: 1.25;
+    padding-block: calc((1.393em - 1.25em) / 2);
 }
 
 .h3 {

@@ -34,7 +34,8 @@ const CONFIG = {
   // Не показывать вообще
   hideOn: [
     /^\/admin\//,          // админка (envios.html и т.д.)
-    /\/(gracias|pago)/     // страница результата оплаты
+    /\/(gracias|pago)/,    // страница результата оплаты
+    /\/cart(\.html)?\/?$/  // корзина: внизу свой бар с кнопкой «Continuar»
   ],
 
   // Не показывать только на мобильном (перекрывает липкую кнопку оплаты)
@@ -45,7 +46,7 @@ const CONFIG = {
 
   // Прятать, пока на <body> висит один из этих классов
   // (мини-корзина, бургер-меню, модалки) — ПОДСТАВЬ СВОИ ИМЕНА КЛАССОВ
-  hideWhenBodyHas: ['menu-open', 'cart-open', 'modal-open', 'no-scroll'],
+  hideWhenBodyHas: ['menu-open', 'cart-open', 'modal-open', 'no-scroll', 'search-open'],
 
   // Запасная задержка показа, если события preloader:done не будет
   delay: 4000

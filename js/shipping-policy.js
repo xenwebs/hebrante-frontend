@@ -20,6 +20,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Проверь конфигурацию
     if (!isConfigValid()) {
         showError('error');
+        hidePreloader();
         return;
     }
 
@@ -98,8 +99,7 @@ async function loadContent() {
             return;
         }
 
-        // Показать загрузку
-        contentDiv.innerHTML = `<div class="loader">${t('loading')}</div>`;
+        // Пока грузится — на экране общий прелоадер сайта
         console.log('📥 Загружаю контент из Strapi...');
 
         // Загрузи с Strapi
@@ -138,7 +138,14 @@ async function loadContent() {
     } catch (error) {
         console.error('❌ Ошибка загрузки:', error.message);
         showError('error');
+    } finally {
+        // И при успехе (в том числе из кэша), и при ошибке — убираем прелоадер
+        hidePreloader();
     }
+}
+
+function hidePreloader() {
+    window.globalPreloader?.hide(150);
 }
 
 // ============= РЕНДЕРИНГ КОНТЕНТА =============
@@ -172,23 +179,24 @@ function renderContent() {
 
     html += `<h1 class="h1">${escapeHtml(pageContent[titleKey])}</h1>`;
 
-    const formattedContent = pageContent[contentKey]
+    // Обычные строки — абзацы в том же стиле, что на остальных страницах политик
+    // (p.t3 прямо в .text-block). Строки «1. …», «2. …» подряд — нумерованный список.
+    // Раньше весь текст заворачивался в <ol>: появлялся отступ слева и другой кегль.
+    let listOpen = false;
+    pageContent[contentKey]
         .split('\n')
-        .map(line => {
+        .map(line => line.trim())
+        .filter(Boolean)
+        .forEach(line => {
             if (/^\d+\./.test(line)) {
-                return `<li>${escapeHtml(line.replace(/^\d+\.\s*/, ''))}</li>`;
+                if (!listOpen) { html += '<ol class="t3 policy-list">'; listOpen = true; }
+                html += `<li>${escapeHtml(line.replace(/^\d+\.\s*/, ''))}</li>`;
+            } else {
+                if (listOpen) { html += '</ol>'; listOpen = false; }
+                html += `<p class="t3">${escapeHtml(line)}</p>`;
             }
-            return `<p>${escapeHtml(line)}</p>`;
-        })
-        .join('');
-
-    html += `
-    <div class="rich-text">
-        <ol>
-            ${formattedContent}
-        </ol>
-    </div>
-    `;
+        });
+    if (listOpen) html += '</ol>';
 
     contentDiv.innerHTML = html;
 }
@@ -199,12 +207,10 @@ function renderContent() {
 
 const MESSAGES = {
     es: {
-        loading: 'Cargando…',
         unavailable: 'La política de envíos no está disponible en este momento.',
         error: 'No pudimos cargar la política de envíos. Intenta de nuevo en unos minutos.'
     },
     en: {
-        loading: 'Loading…',
         unavailable: 'The shipping policy isn’t available right now.',
         error: 'We couldn’t load the shipping policy. Please try again in a few minutes.'
     }

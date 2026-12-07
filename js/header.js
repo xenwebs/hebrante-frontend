@@ -1,5 +1,6 @@
 import { getCartCount } from "/js/cart.js"
 import { switchLanguage, getLanguage } from "/js/lang.js"
+import { initSearch } from "/js/search.js"
 
 /**
  * Подставляет РЕАЛЬНУЮ высоту хедера в CSS-переменную --header-height.
@@ -69,6 +70,9 @@ export function initHeader(){
   
   // Инициализируй опции при загрузке
   updateDropdownOptions();
+
+  // Поиск по товарам (лупа в хедере)
+  initSearch();
   
   // открыть / закрыть
   btn.addEventListener('click', () => {

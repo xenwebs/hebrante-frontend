@@ -242,5 +242,16 @@
   "oc_error_no_id": "No encontramos el número de tu pedido.",
   "oc_error_load": "No pudimos cargar los detalles de tu pedido en este momento.",
   "oc_error_note": "Si ya realizaste el pago, tu pedido está registrado. Guarda este número y escríbenos si necesitas ayuda.",
-  "menu_label": "Menú"
+  "menu_label": "Menú",
+  "search_open": "Buscar",
+  "search_placeholder": "Buscar",
+  "search_close": "Cerrar",
+  "search_collections": "Colecciones:",
+  "search_all": "Ver todo",
+  "search_count_one": "1 resultado",
+  "search_count_many": "{n} resultados",
+  "search_empty": "No encontramos «{q}».",
+  "search_error": "No pudimos cargar los productos. Intenta de nuevo.",
+  "search_sold_out": "Agotado",
+  "search_see_all": "Ver todos"
 }

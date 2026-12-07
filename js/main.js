@@ -108,7 +108,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   const managesOwnPreloader = [
     'product.html',
     'history.html',
-    'workshop.html'
+    'workshop.html',
+    // текст политики приходит из Strapi — прячет прелоадер shipping-policy.js
+    'shipping_policy.html'
   ].some(page => path.includes(page))
 
   if (!managesOwnPreloader) {
