@@ -1,5 +1,6 @@
 // netlify/functions/bold-webhook.js
 import crypto from "node:crypto"
+import { decrementStock } from "./lib/stock.js"
 
 const STRAPI_URL = process.env.STRAPI_URL
 const STRAPI_API_TOKEN = process.env.STRAPI_API_TOKEN
@@ -157,27 +158,17 @@ export const handler = async (event) => {
     }
     console.log("✅ Pedido", orderRef, "pagado. payment_id:", data.payment_id)
 
-    // 6) Descontar stock (best-effort)
-    const items = order.items || []
-    const host = event.headers.host
-    for (const item of items) {
-      try {
-        const r = await fetch(`https://${host}/.netlify/functions/update-stock`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            productId: item.id,
-            size: item.size,
-            quantityDecrement: item.quantity,
-            orderId: orderRef,
-            reason: "payment_completed"
-          })
-        })
-        if (!r.ok) console.warn("⚠️ update-stock devolvió", r.status, "para", item.title)
-      } catch (e) {
-        console.warn("⚠️ No se pudo descontar stock de", item.title, e.message)
-      }
+    // 6) Descontar stock en Google Sheets (best-effort: un error aquí no anula el pago).
+    //    Solo llega aquí la primera vez que el pedido pasa a "paid", así que no se descuenta dos veces.
+    try {
+      const result = await decrementStock({ items: order.items || [] })
+      console.log("✅ Stock descontado:", orderRef, JSON.stringify(result.changes))
+      if (result.warnings.length) console.warn("⚠️ Stock:", orderRef, JSON.stringify(result.warnings))
+    } catch (e) {
+      console.error("❌ No se pudo descontar stock de", orderRef, "— revisar la hoja a mano:", e.message)
     }
+
+    const host = event.headers.host
 
     // 7) La guía de Envia YA NO se crea aquí automáticamente.
     //    Ahora se genera manualmente desde el panel de envíos

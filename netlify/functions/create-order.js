@@ -63,8 +63,8 @@ function parseItems(raw) {
   const lines = new Map()
   for (const item of raw) {
     const slug = String(item?.id ?? "").trim()
-    // Размер сохраняем в том же виде, что прислала корзина: update-stock ищет
-    // строку в Google Sheets по точному совпадению размера (с учётом регистра)
+    // Размер сохраняем в том же виде, что прислала корзина
+    // (lib/stock.js сам приводит его к нижнему регистру при списании)
     const size = String(item?.size ?? "").trim()
     const quantity = Number(item?.quantity)
 
