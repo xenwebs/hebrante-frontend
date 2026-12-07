@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { json, strapiGet, loadValidPromo, calculateDiscount, subtotalOf } from './lib/promo.js';
+import { checkGiftCard } from './lib/gift-card.js';
 
 const BOLD_SECRET = (process.env.BOLD_SECRET_KEY || '').trim();
 
@@ -51,7 +52,8 @@ export const handler = async (event) => {
     }
 
     // 3) Скидка должна быть подтверждена настоящим промокодом
-    const items = Array.isArray(order.items) ? order.items : [];
+    // Скидка промокода считается только по товарам — на бонусы она не действует
+    const items = (Array.isArray(order.items) ? order.items : []).filter(i => i?.type !== 'gift_card');
     const discount = Number(order.discount) || 0;
     const promoCode = String(order.promoCode || '').trim();
 
@@ -77,6 +79,17 @@ export const handler = async (event) => {
     } else if (discount > 0) {
       console.warn('⚠️ скидка без промокода', { documentId, discount });
       return json(409, { error: 'promo_mismatch' });
+    }
+
+    // 4) Часть суммы оплачивается бонусом — на бонусе должно хватать денег
+    //    (без учёта брони этого же заказа)
+    const giftCardAmount = Number(order.giftCardAmount) || 0;
+    if (order.giftCardCode && giftCardAmount > 0) {
+      const gift = await checkGiftCard(order.giftCardCode, { excludeOrderId: documentId });
+      if (!gift.card || gift.balance < giftCardAmount) {
+        console.warn('⚠️ bono rechazado:', { documentId, code: order.giftCardCode, reason: gift.error || 'insufficient' });
+        return json(409, { error: `gift_card_${gift.error || 'empty'}` });
+      }
     }
 
     const concatenate = orderId + amount + currency + BOLD_SECRET;

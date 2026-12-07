@@ -4300,3 +4300,157 @@ body.search-open {
     font-family: var(--font-main);
     -webkit-tap-highlight-color: transparent;
 }
+
+/* =====================================================================
+   БОНУС (GIFT CARD): страница /pages/gift-card.html
+   Структура и отступы — как у страницы товара (.product-layout)
+   ===================================================================== */
+
+.gift-amount {
+    --thumb: 1.4vw;
+    --track: 0.5vw;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: var(--height-sm);
+}
+
+.gift-amount__label {
+    font-family: var(--font-main);
+    font-size: var(--text-md);
+    font-weight: var(--text-light);
+    text-transform: var(--text-uppercase);
+    color: var(--color-black);
+}
+
+/* Место под подпись суммы, которая едет под бегунком */
+.gift-amount__slider {
+    position: relative;
+    padding-bottom: calc(var(--text-lg) * 2);
+}
+
+.gift-amount__range {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: var(--thumb);
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    --fill: 10%;
+}
+
+.gift-amount__range:focus {
+    outline: none;
+}
+
+/* Дорожка: тёмная до бегунка, светлая после (--fill ставит js/gift-card.js) */
+.gift-amount__range::-webkit-slider-runnable-track {
+    height: var(--track);
+    border-radius: var(--track);
+    background: linear-gradient(to right, var(--color-black) var(--fill), #DADADA var(--fill));
+}
+
+.gift-amount__range::-moz-range-track {
+    height: var(--track);
+    border-radius: var(--track);
+    background: #DADADA;
+}
+
+.gift-amount__range::-moz-range-progress {
+    height: var(--track);
+    border-radius: var(--track);
+    background: var(--color-black);
+}
+
+.gift-amount__range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: var(--thumb);
+    height: var(--thumb);
+    margin-top: calc((var(--track) - var(--thumb)) / 2);
+    border: none;
+    border-radius: 50%;
+    background: var(--color-black);
+}
+
+.gift-amount__range::-moz-range-thumb {
+    width: var(--thumb);
+    height: var(--thumb);
+    border: none;
+    border-radius: 50%;
+    background: var(--color-black);
+}
+
+.gift-amount__range:focus-visible::-webkit-slider-thumb {
+    outline: 1px solid var(--color-black);
+    outline-offset: 3px;
+}
+
+/* Сумма под бегунком. --pos (0…1) ставит js/gift-card.js */
+.gift-amount__value {
+    --pos: 0;
+    position: absolute;
+    top: calc(var(--thumb) + var(--height-xs));
+    left: calc(var(--pos) * (100% - var(--thumb)) + var(--thumb) / 2);
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font-family: var(--font-main);
+    font-size: var(--text-lg);
+    font-weight: var(--text-light);
+    color: var(--color-black);
+}
+
+/* Картинка бонуса: файл квадратный (для каталога и корзины — как фото товаров),
+   а на странице показываем только саму карточку, без серых полей вокруг.
+   Карточка занимает 82% ширины квадрата и имеет пропорцию 1.54:1, отсюда числа:
+   121.95% = 100 / 0.82, −10.98% = −9% / 0.82, −28.51% = −(1 − 0.82/1.54)/2 / 0.82 */
+.gift-layout .product-layout__image {
+    align-self: start;
+    max-width: 27vw;
+    aspect-ratio: 1.54 / 1;
+    overflow: hidden;
+}
+
+.gift-layout .product-layout__image img {
+    width: 121.95%;
+    max-width: none;
+    height: auto;
+    margin-left: -10.976%;
+    margin-top: -28.51%;
+}
+
+/* Checkout: блоки, которые checkout.js прячет атрибутом hidden (адрес и промокод
+   в заказе только из бонусов, строка бонуса в итогах). Без !important их
+   перебивает display: flex у .form-section / .summary-row */
+#checkout-form [hidden],
+.order-summary [hidden] {
+    display: none !important;
+}
+
+/* Подсказка под полем (не ошибка и не успех): «нельзя совместить с …» */
+.promo-success.is-note {
+    color: var(--color-price-old);
+}
+
+/* Условия бонуса — список с точками */
+.gift-terms {
+    margin: 0;
+    padding-left: 1.2em;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6em;
+}
+
+@media (max-width: 768px) {
+    .gift-layout .product-layout__image {
+        max-width: none;
+        width: 100%;
+    }
+
+    .gift-amount {
+        --thumb: 6vw;      /* бегунок, за который удобно взяться пальцем */
+        --track: 1.5vw;
+    }
+}

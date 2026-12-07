@@ -54,6 +54,30 @@ export function mapProducts(items, lang) {
   })
 }
 
+// Карточка бонуса в конце «Todo»: та же разметка, что у товара (product-card),
+// только ведёт на /pages/gift-card.html и вместо цены — «Desde 150.000»
+function giftCardCatalogCard(lang) {
+  const from = lang === "en" ? "From" : "Desde"
+  return `
+    <a href="/pages/gift-card.html" class="product-card product-card--gift">
+      <div class="product-card__media">
+        <img
+          src="/assets/image/gift-card.png"
+          srcset="/assets/image/gift-card.png 1x, /assets/image/gift-card@2x.png 2x"
+          class="product-card__image product-card__image--main"
+          alt="Gift card"
+          loading="lazy"
+          decoding="async"
+          style="aspect-ratio: 1 / 1">
+      </div>
+      <div class="product-card__text">
+        <p class="product-card__title">Gift card</p>
+        <p class="product-card__price">${from} $150.000</p>
+      </div>
+    </a>
+  `
+}
+
 // ✅ Функция для страницы "Все продукты"
 export async function renderAllProducts(){
   try {
@@ -87,7 +111,8 @@ export async function renderAllProducts(){
 
     // index попадает в productCard вторым аргументом —
     // первые карточки рендерятся с loading="eager"
-    grid.innerHTML = products.map((p, i) => productCard(p, i)).join("")
+    // Последняя карточка каталога — бонус (gift card)
+    grid.innerHTML = products.map((p, i) => productCard(p, i)).join("") + giftCardCatalogCard(lang)
 
     console.log(`✅ Все продукты рендерены: ${products.length}`)
 

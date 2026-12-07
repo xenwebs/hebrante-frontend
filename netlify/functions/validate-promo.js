@@ -19,9 +19,15 @@ export const handler = async (event) => {
     return json(400, { error: "bad_request" })
   }
 
-  const cart = Array.isArray(body.cart) ? body.cart.slice(0, 100) : []
-  if (typeof body.code !== "string" || cart.length === 0) {
+  const fullCart = Array.isArray(body.cart) ? body.cart.slice(0, 100) : []
+  if (typeof body.code !== "string" || fullCart.length === 0) {
     return json(400, { error: "bad_request" })
+  }
+
+  // На бонусы (gift card) промокод не действует — считаем только товары
+  const cart = fullCart.filter(item => item?.type !== "gift_card" && item?.id !== "gift-card")
+  if (cart.length === 0) {
+    return json(200, { valid: false, error: "not_applicable" })
   }
 
   try {

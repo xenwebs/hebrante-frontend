@@ -1,5 +1,6 @@
 import {
   getCart,
+  itemDetailLabel,
   increaseQuantity,
   decreaseQuantity
 } from "./cart.js"
@@ -50,7 +51,7 @@ document.addEventListener("DOMContentLoaded", () => {
             <p class="t2">$${formatPrice(item.price)}</p>
         </div>
         <div class="line">
-            <p class="t2">talla: ${item.size}</p>
+            <p class="t2">${itemDetailLabel(item)}</p>
             <div class="cart-quantity">
               <button 
                 class="qty-btn minus"

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+    <head>
+        <!-- Meta Pixel Code -->
+        <script>
+        !function(f,b,e,v,n,t,s)
+        {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+        n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+        if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+        n.queue=[];t=b.createElement(e);t.async=!0;
+        t.src=v;s=b.getElementsByTagName(e)[0];
+        s.parentNode.insertBefore(t,s)}(window, document,'script',
+        'https://connect.facebook.net/en_US/fbevents.js');
+        fbq('init', '2946791735608022'); // ← Замени ТВОЙ_PIXEL_ID_СЮДА на свой!
+        fbq('track', 'PageView');
+        </script>
+        <noscript><img height="1" width="1" style="display:none"
+        src="https://www.facebook.com/tr?id=2946791735608022&ev=PageView&noscript=1" /></noscript>
+        <!-- End Meta Pixel Code -->
+
+        <!-- Google Tag Manager -->
+        <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+        new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+        j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+        'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+        })(window,document,'script','dataLayer','GTM-TKTLLJZZ');</script>
+        <!-- End Google Tag Manager -->
+
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>HEBRANTE. Gift card</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Mohave:ital,wght@0,300..700;1,300..700&display=swap" rel="stylesheet">
+
+        <link rel="stylesheet" href="/css/preloader.css">
+        <link rel="stylesheet" href="/css/main.css">
+        <link rel="stylesheet" href="/css/layout.css">
+        <link rel="stylesheet" href="/css/components.css">
+        <link rel="icon" href="/favicon.ico" sizes="32x32">
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+        <link rel="manifest" href="/site.webmanifest">
+    </head>
+    <body>
+        <!-- Google Tag Manager (noscript) -->
+        <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TKTLLJZZ"
+        height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+        <!-- End Google Tag Manager (noscript) -->
+
+        <div id="global-preloader" class="global-preloader global-preloader--modern" aria-hidden="true">
+            <!-- логотип с анимацией вставляет /js/preloader.js -->
+        </div>
+
+        <div id="header">
+        </div>
+        <main>
+            <div class="container">
+                <!-- Страница бонуса повторяет структуру страницы товара:
+                     картинка слева, выбор суммы и описание справа -->
+                <div class="product-layout gift-layout">
+                    <div class="product-layout__image">
+                        <img
+                            src="/assets/image/gift-card.png"
+                            srcset="/assets/image/gift-card.png 1x, /assets/image/gift-card@2x.png 2x"
+                            alt="Gift card HEBRANTE"
+                            width="600" height="600"
+                            fetchpriority="high">
+                    </div>
+
+                    <div class="product-layout__info">
+                        <h1 class="product__title">Gift card</h1>
+
+                        <div class="gift-amount">
+                            <label for="gift-amount" class="gift-amount__label" data-i18n="gift_value">Valor</label>
+                            <div class="gift-amount__slider">
+                                <input
+                                    type="range"
+                                    id="gift-amount"
+                                    class="gift-amount__range"
+                                    min="150000" max="3000000" step="50000" value="300000">
+                                <output for="gift-amount" class="gift-amount__value" id="gift-amount-value">300.000</output>
+                            </div>
+                        </div>
+
+                        <button class="product__add-to-cart" id="gift-add-to-cart" data-i18n="add_to_cart">Añadir al carrito</button>
+
+                        <div class="accordion active">
+                            <button class="accordion__header">
+                                <span data-i18n="description">Descripción</span>
+                                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 9L12 15L18 9" stroke="#1E110D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            </button>
+                            <div class="accordion__content" data-i18n="gift_terms_html"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+        <div id="footer">
+        </div>
+        <script src="/js/preloader.js"></script>
+        <script type="module" src="/js/main.js"></script>
+        <script type="module" src="/js/gift-card.js"></script>
+    </body>
+</html>

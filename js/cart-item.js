@@ -1,6 +1,6 @@
 // Компонент для отображения товара в корзине/чекауте
-import { getCart } from "./cart.js"
-console.log("Товары в корзине:", getCart())
+import { itemDetailLabel } from "./cart.js"
+import { getLanguage } from "./lang.js"
 
 export function renderCartItem(item) {
   return `
@@ -14,7 +14,7 @@ export function renderCartItem(item) {
       </p>
         </div>
         <div class="line">
-          <p class="order-item__size">Talla: ${item.size}</p>
+          <p class="order-item__size">${itemDetailLabel(item, getLanguage())}</p>
           <p class="order-item__quantity">Cantidad: ${item.quantity}</p>
         </div>
       </div>

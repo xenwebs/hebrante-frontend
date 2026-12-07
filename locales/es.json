@@ -253,5 +253,13 @@
   "search_empty": "No encontramos «{q}».",
   "search_error": "No pudimos cargar los productos. Intenta de nuevo.",
   "search_sold_out": "Agotado",
-  "search_see_all": "Ver todos"
+  "search_see_all": "Ver todos",
+  "nav_gift_card": "Bono de regalo",
+  "gift_value": "Valor",
+  "gift_from": "Desde",
+  "gift_terms_html": "<p>Este bono es un documento al portador.</p><ul class=\"gift-terms\"><li>El saldo/valor del bono podrá ser redimido única y exclusivamente en nuestra página web.</li><li>Se enviará el bono al correo registrado al momento de la compra.</li><li>Se puede redimir parcial o totalmente.</li><li>No es negociable por dinero en efectivo.</li><li>Cuenta con una vigencia de un año a partir de la fecha de compra.</li><li>Si la compra es de un mayor valor, el excedente debe ser cubierto por cualquier medio de pago.</li><li>Este bono no será aceptado si presenta adulteraciones de cualquier índole.</li><li>HEBRANTE no se hace responsable del hurto o pérdida del bono de regalo.</li></ul>",
+  "gift_added": "Bono agregado al carrito",
+  "oc_gift_card": "Bono de regalo",
+  "oc_gift_delivery": "Se envía por correo",
+  "oc_contact_details": "Datos de contacto"
 }

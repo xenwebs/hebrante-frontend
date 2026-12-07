@@ -1,6 +1,7 @@
 // netlify/functions/bold-webhook.js
 import crypto from "node:crypto"
-import { decrementStock } from "./lib/stock.js"
+import { issueGiftCardsForOrder } from "./lib/gift-card.js"
+import { afterPayment, shippingStatusFor } from "./lib/fulfill.js"
 
 const STRAPI_URL = process.env.STRAPI_URL
 const STRAPI_API_TOKEN = process.env.STRAPI_API_TOKEN
@@ -128,6 +129,17 @@ export const handler = async (event) => {
       return { statusCode: 200, body: "already processed" }
     }
 
+    // 4.5) Bonos comprados en este pedido: se crean ANTES de marcarlo pagado.
+    //      Si falla, devolvemos 503 y Bold reintenta; la emisión es idempotente
+    //      (si ya existen bonos de este pedido, no se crean otros).
+    try {
+      const cards = await issueGiftCardsForOrder({ ...order, documentId: order.documentId || orderRef })
+      if (cards.length) console.log("🎁 Bonos emitidos:", orderRef, cards.length)
+    } catch (e) {
+      console.error("❌ No se pudieron emitir los bonos de", orderRef, e.message)
+      return { statusCode: 503, body: "gift card issue failed, please retry" }
+    }
+
     // 5) Marcar como pagado + datos reales del pago
     let putRes
     try {
@@ -140,9 +152,9 @@ export const handler = async (event) => {
         body: JSON.stringify({
           data: {
             orderStatus: "paid",
-            // ⚠️ Requiere el campo "shippingStatus" (enumeration: awaiting_shipment/label_created)
-            //    en el content-type "order" de Strapi.
-            shippingStatus: "awaiting_shipment",
+            // shippingStatus (enum en Strapi): awaiting_shipment / label_created / not_required.
+            // Pedido solo de bonos → not_required: no hay nada que enviar
+            shippingStatus: shippingStatusFor(order.items),
             paymentId: String(data.payment_id || ""),
             paymentMethod: String(data.payment_method || "Bold"),
             payerEmail: data.payer_email ? String(data.payer_email).trim() : null,
@@ -165,38 +177,9 @@ export const handler = async (event) => {
     }
     console.log("✅ Pedido", orderRef, "pagado. payment_id:", data.payment_id)
 
-    // 6) Descontar stock en Google Sheets (best-effort: un error aquí no anula el pago).
-    //    Solo llega aquí la primera vez que el pedido pasa a "paid", así que no se descuenta dos veces.
-    try {
-      const result = await decrementStock({ items: order.items || [] })
-      console.log("✅ Stock descontado:", orderRef, JSON.stringify(result.changes))
-      if (result.warnings.length) console.warn("⚠️ Stock:", orderRef, JSON.stringify(result.warnings))
-    } catch (e) {
-      console.error("❌ No se pudo descontar stock de", orderRef, "— revisar la hoja a mano:", e.message)
-    }
-
-    const host = event.headers.host
-
-    // 7) La guía de Envia YA NO se crea aquí automáticamente.
-    //    Ahora se genera manualmente desde el panel de envíos
-    //    (/admin/envios.html) cuando el producto esté listo para despachar.
-    console.log("ℹ️ Pedido pagado, pendiente de confirmación manual de envío:", orderRef)
-
-    // 8) Enviar email de confirmación al cliente — best-effort
-    try {
-      const mailRes = await fetch(`https://${host}/.netlify/functions/send-order-email`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderId: orderRef })
-      })
-      if (mailRes.ok) {
-        console.log("✅ Email de confirmación enviado")
-      } else {
-        console.warn("⚠️ send-order-email devolvió", mailRes.status)
-      }
-    } catch (e) {
-      console.warn("⚠️ No se pudo enviar el email:", e.message)
-    }
+    // 6–8) Stock, correo (con los códigos de bonos). La guía de Envia se crea
+    //      a mano desde /admin/envios.html, ya no aquí.
+    await afterPayment({ ...order, documentId: order.documentId || orderRef }, { host: event.headers.host })
 
     return { statusCode: 200, body: "ok" }
 

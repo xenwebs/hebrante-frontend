@@ -1,4 +1,4 @@
-import { getCart, clearCart } from "./cart.js"
+import { getCart, clearCart, isGiftItem, GIFT_CARD } from "./cart.js"
 import { renderCartItems } from "./cart-item.js"
 import { initHeader } from "./header.js"  // ← ДОБАВЬ!
 import { initFooter } from "./footer.js"  // ← ДОБАВЬ!
@@ -53,6 +53,10 @@ const shippingCosts = {
 
 // ==================== PROMO CODE STATE ====================
 let appliedPromoCode = null
+// Бонус, которым платят: { code, balance } после проверки validate-gift-card
+let appliedGiftCard = null
+// Корзина только из бонусов — адрес и доставка не нужны
+let giftOnlyCart = false
 let discountPercent = 0
 // null  → промокод действует на ВСЕ товары
 // [id1, id2, ...] → промокод действует ТОЛЬКО на эти товары (Strapi product id)
@@ -108,6 +112,9 @@ async function initCheckout() {
       return
     }
 
+    giftOnlyCart = cart.every(isGiftItem)
+    setupGiftCardMode(cart)
+
     const orderItemsContainer = document.getElementById("order-items")
     if (orderItemsContainer) {
       orderItemsContainer.innerHTML = renderCartItems(cart)
@@ -132,9 +139,11 @@ async function initCheckout() {
 function calculateDiscount(cart, percent, applicableIds) {
   if (!percent) return 0
 
+  // На бонусы промокод не действует
+  const products = cart.filter(item => !isGiftItem(item))
   const eligibleItems = applicableIds
-    ? cart.filter(item => applicableIds.includes(item.id))
-    : cart
+    ? products.filter(item => applicableIds.includes(item.id))
+    : products
 
   const eligibleSubtotal = eligibleItems.reduce(
     (sum, item) => sum + (item.price * item.quantity),
@@ -150,12 +159,15 @@ function updateTotals(cart) {
   // Получить shipping метод
   const shippingInput = document.querySelector('input[name="shipping"]')
   const shippingMethod = shippingInput ? shippingInput.value : "standard"
-  const shippingCost = shippingCosts[shippingMethod] || 0
+  const shippingCost = giftOnlyCart ? 0 : (shippingCosts[shippingMethod] || 0)
   
   // Применить скидку (учитывая, к каким товарам применим промокод)
   const discount = calculateDiscount(cart, discountPercent, promoApplicableProductIds)
   const subtotalAfterDiscount = subtotal - discount
-  const total = subtotalAfterDiscount + shippingCost
+  const totalBeforeGift = subtotalAfterDiscount + shippingCost
+  // Бонус списывает сколько есть, но не больше итога (то же правило на сервере)
+  const giftAmount = appliedGiftCard ? Math.min(appliedGiftCard.balance, totalBeforeGift) : 0
+  const total = totalBeforeGift - giftAmount
 
   const formatter = new Intl.NumberFormat("es-CO")
 
@@ -177,6 +189,11 @@ function updateTotals(cart) {
     shippingCostEl.textContent = shippingCost === 0 ? "Gratis" : `$${formatter.format(shippingCost)}`
   }
   
+  const giftRow = document.getElementById("gift-card-row")
+  const giftAmountEl = document.getElementById("gift-card-amount")
+  if (giftRow) giftRow.hidden = giftAmount === 0
+  if (giftAmountEl) giftAmountEl.textContent = `−$${formatter.format(giftAmount)}`
+
   if (totalEl) {
     totalEl.textContent = `$${formatter.format(total)}`
   }
@@ -221,6 +238,19 @@ function setupFormListeners(cart) {
       input.classList.remove("has-error")  // ← УДАЛИ класс с input
     })
   })
+
+  // ==================== GIFT CARD LISTENERS ====================
+  const giftInput = document.getElementById("gift-card-code")
+  const applyGiftBtn = document.getElementById("apply-gift-card-btn")
+  const applyGift = async (e) => {
+    e.preventDefault()
+    if (appliedGiftCard) return clearGiftCard(cart)   // кнопка в режиме «Quitar»
+    const code = giftInput.value.trim().toUpperCase()
+    if (!code) return showGiftError("Ingresa el código del bono")
+    await validateAndApplyGiftCard(code, cart)
+  }
+  if (applyGiftBtn) applyGiftBtn.addEventListener("click", applyGift)
+  if (giftInput) giftInput.addEventListener("keypress", (e) => { if (e.key === "Enter") applyGift(e) })
 
   // ==================== PROMO CODE LISTENERS ====================
   const promoInput = document.getElementById("promo-code")
@@ -327,6 +357,9 @@ async function validateAndApplyPromo(code, cart) {
     if (promoInput) promoInput.disabled = true
     if (applyBtn) applyBtn.disabled = true
 
+    // Промокод и бонус в одном заказе не совмещаются
+    setGiftCardBlocked(true)
+
   } catch (error) {
     console.error("❌ Error validando promoción:", error)
     showPromoError("Error al validar el código. Intenta de nuevo.")
@@ -378,6 +411,7 @@ function clearPromoCode(cart) {
   }
   if (applyBtn) applyBtn.disabled = false
 
+  setGiftCardBlocked(false)
   clearPromoError()
   updateTotals(cart)
 }
@@ -423,6 +457,135 @@ function clearPromoError() {
   }
 }
 
+// ==================== GIFT CARD (BONO) ====================
+
+// Корзина только из бонусов: адрес не нужен — прячем блок адреса, а имя
+// и фамилию переносим в «Información de contacto» (они нужны для письма).
+// Если в корзине есть бонусы — оплатить бонусом нельзя (бонус за бонус).
+function setupGiftCardMode(cart) {
+  const giftSection = document.getElementById("gift-card-section")
+  if (giftSection && cart.some(isGiftItem)) giftSection.hidden = true
+
+  if (!giftOnlyCart) return
+
+  const shippingSection = document.getElementById("shipping-section")
+  const contactSection = document.querySelector("#checkout-form .form-section")
+  const nameLine = document.getElementById("firstName")?.closest(".line")
+  if (contactSection && nameLine) contactSection.appendChild(nameLine)
+  if (shippingSection) {
+    shippingSection.hidden = true
+    // Иначе браузер не даст отправить форму из-за пустых скрытых полей с required
+    shippingSection.querySelectorAll("[required]").forEach(el => { el.required = false })
+  }
+
+  // Промокод на бонусы не действует — в заказе только из бонусов его не показываем
+  const promoSection = document.getElementById("promo-section")
+  if (promoSection) promoSection.hidden = true
+
+  const shippingRow = document.getElementById("shipping-row")
+  if (shippingRow) shippingRow.hidden = true
+}
+
+async function validateAndApplyGiftCard(code, cart) {
+  clearGiftMessages()
+  try {
+    const response = await fetchWithTimeout(`/.netlify/functions/validate-gift-card`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ code })
+    }, 10000)
+    if (!response.ok) throw new Error(`validate-gift-card HTTP ${response.status}`)
+
+    const result = await response.json()
+    if (!result.valid) return showGiftError(giftErrorMessage(result.error))
+
+    appliedGiftCard = { code: result.code, balance: result.balance }
+
+    const formatter = new Intl.NumberFormat("es-CO")
+    showGiftSuccess(`Bono aplicado. Saldo disponible: $${formatter.format(result.balance)}`)
+
+    const input = document.getElementById("gift-card-code")
+    const btn = document.getElementById("apply-gift-card-btn")
+    if (input) input.disabled = true
+    if (btn) btn.textContent = "Quitar"
+
+    // Промокод и бонус в одном заказе не совмещаются
+    setPromoBlocked(true)
+    updateTotals(cart)
+  } catch (error) {
+    console.error("❌ Error validando bono:", error)
+    showGiftError("Error al validar el bono. Intenta de nuevo.")
+  }
+}
+
+function clearGiftCard(cart) {
+  appliedGiftCard = null
+  const input = document.getElementById("gift-card-code")
+  const btn = document.getElementById("apply-gift-card-btn")
+  if (input) input.disabled = false
+  if (btn) btn.textContent = "Aplicar"
+  clearGiftMessages()
+  setPromoBlocked(false)
+  updateTotals(cart)
+}
+
+function giftErrorMessage(error) {
+  switch (error) {
+    case "invalid": return "Código de bono no válido"
+    case "inactive": return "Este bono no está activo"
+    case "expired": return "Este bono ha vencido"
+    case "empty": return "Este bono ya no tiene saldo disponible"
+    case "with_promo": return "El bono no se puede combinar con un código promocional"
+    case "for_gift_card": return "No es posible pagar bonos de regalo con otro bono"
+    default: return "No se pudo validar el bono"
+  }
+}
+
+function showGiftError(message) {
+  const errorEl = document.getElementById("gift-card-code-error")
+  const successEl = document.getElementById("gift-card-code-success")
+  if (errorEl) { errorEl.textContent = message; errorEl.classList.add("show") }
+  if (successEl) successEl.textContent = ""
+}
+
+function showGiftSuccess(message) {
+  const errorEl = document.getElementById("gift-card-code-error")
+  const successEl = document.getElementById("gift-card-code-success")
+  if (errorEl) { errorEl.textContent = ""; errorEl.classList.remove("show") }
+  if (successEl) { successEl.textContent = message; successEl.classList.remove("is-note") }
+}
+
+function clearGiftMessages() {
+  showGiftSuccess("")
+}
+
+// Пока применён промокод, поле бонуса недоступно — и наоборот
+function setGiftCardBlocked(blocked) {
+  const input = document.getElementById("gift-card-code")
+  const btn = document.getElementById("apply-gift-card-btn")
+  if (!input || !btn || appliedGiftCard) return
+  input.disabled = blocked
+  btn.disabled = blocked
+  const noteEl = document.getElementById("gift-card-code-success")
+  if (noteEl) {
+    noteEl.textContent = blocked ? "No se puede combinar con un código promocional" : ""
+    noteEl.classList.toggle("is-note", blocked)
+  }
+}
+
+function setPromoBlocked(blocked) {
+  const input = document.getElementById("promo-code")
+  const btn = document.getElementById("apply-promo-btn")
+  if (!input || !btn || appliedPromoCode) return
+  input.disabled = blocked
+  btn.disabled = blocked
+  const successEl = document.getElementById("promo-code-success")
+  if (successEl) {
+    successEl.textContent = blocked ? "No se puede combinar con un bono de regalo" : ""
+    successEl.classList.toggle("is-note", blocked)
+  }
+}
+
 function validateForm() {
   const errors = {}
 
@@ -459,6 +622,7 @@ function validateForm() {
     errors.lastName = "Apellido es requerido"
   }
 
+  if (!giftOnlyCart) {
   // Address
   const street = document.getElementById("street").value
   if (!street) {
@@ -487,6 +651,7 @@ function validateForm() {
   if (!zip || zip.length < 5) {
     errors.zip = "Código postal válido es requerido"
   }
+  } // ← конец проверки адреса (в заказе только из бонусов её нет)
 
   // ПОТОМ добавь ошибки
   Object.keys(errors).forEach(field => {
@@ -512,6 +677,9 @@ function validateForm() {
 async function validateStock(cart) {
   try {
     for (const item of cart) {
+      // У бонуса нет стока
+      if (isGiftItem(item)) continue
+
       // ✅ Используй stock_by_size ИЗ КОРЗИНЫ, не из Strapi!
       const stock = item.stock_by_size || {}
       
@@ -571,6 +739,12 @@ async function handleSubmit(e, cart) {
     const orderRef = order.documentId
     console.log("✅ Pedido creado! Ref:", orderRef)
 
+    // Бонус покрыл всю сумму — заказ уже оплачен, Bold не нужен
+    if (order.paid) {
+      window.location.href = `/pages/order-confirmation.html?order_id=${orderRef}`
+      return
+    }
+
     // 2️⃣ В Bold передаём итог, посчитанный сервером
     await processPaymentWithBold(orderRef, order.total)
 
@@ -588,6 +762,10 @@ async function handleSubmit(e, cart) {
       clearPromoCode(cart)
       const reason = promoErrorMessage({ error: error.code.slice("promo_".length) })
       showError(`${reason}. Se quitó el descuento; revisa el total y confirma el pedido de nuevo.`)
+    } else if (typeof error.code === "string" && error.code.startsWith("gift_card_")) {
+      // Бонус не прошёл проверку (потратили, истёк) — снимаем его, итог пересчитается
+      clearGiftCard(cart)
+      showError(`${giftErrorMessage(error.code.slice("gift_card_".length))}. Se quitó el bono; revisa el total y confirma el pedido de nuevo.`)
     } else if (error.code === "product_unavailable") {
       showError("Uno de los productos de tu carrito ya no está disponible. Revisa el carrito e intenta de nuevo.")
     } else if (error.code === "invalid_email") {
@@ -746,7 +924,10 @@ async function createOrder(cart) {
     customer: collectFormData(),
     shippingMethod,
     promoCode: appliedPromoCode || "",
-    items: cart.map(item => ({ id: item.id, size: item.size, quantity: item.quantity }))
+    giftCardCode: appliedGiftCard?.code || "",
+    items: cart.map(item => isGiftItem(item)
+      ? { id: GIFT_CARD.id, amount: Number(item.amount ?? item.price), quantity: item.quantity }
+      : { id: item.id, size: item.size, quantity: item.quantity })
   }
 
   console.log("📤 Enviando pedido a create-order:", payload)

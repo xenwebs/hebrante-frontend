@@ -98,8 +98,8 @@
                             </div>
                         </fieldset>
 
-                        <!-- STEP 2: Shipping -->
-                        <fieldset class="form-section">
+                        <!-- STEP 2: Shipping (в заказе только из бонусов скрывается, см. checkout.js) -->
+                        <fieldset class="form-section" id="shipping-section">
                             <legend class="h3 form-section__title">Dirección de envío</legend>
                             
                             <div class="line">
@@ -227,8 +227,8 @@
                         <!-- STEP 3: Shipping Method -->
                         <input type="hidden" name="shipping" value="standard">
 
-                        <!-- STEP 3.5: Promo Code -->
-                        <fieldset class="form-section">
+                        <!-- STEP 3.5: Promo Code (в заказе только из бонусов скрывается) -->
+                        <fieldset class="form-section" id="promo-section">
                             <legend class="h3 form-section__title">Código promocional (opcional)</legend>
                             
                             <div class="promo-code-container">
@@ -258,6 +258,32 @@
                                 </div>
                             </div>
                         </fieldset>
+                        <!-- STEP 3.6: Gift card (бонус). Скрывается, если в корзине есть бонусы -->
+                        <fieldset class="form-section" id="gift-card-section">
+                            <legend class="h3 form-section__title">Bono de regalo (opcional)</legend>
+                            <div class="promo-code-container">
+                                <div class="line">
+                                    <div class="form-group">
+                                        <label for="gift-card-code" class="form-label">Código del bono</label>
+                                        <input
+                                            type="text"
+                                            id="gift-card-code"
+                                            name="gift-card-code"
+                                            class="form-input"
+                                            placeholder="HB-XXXX-XXXX"
+                                            autocomplete="off"
+                                            autocapitalize="characters"
+                                            spellcheck="false"
+                                        />
+                                        <span class="form-error" id="gift-card-code-error"></span>
+                                        <span class="promo-success" id="gift-card-code-success"></span>
+                                    </div>
+                                    <button type="button" id="apply-gift-card-btn" class="promo-btn">
+                                        Aplicar
+                                    </button>
+                                </div>
+                            </div>
+                        </fieldset>
                     </form>
                      <!-- STEP 4: Submit + Bold -->
                     <div class="checkout-actions">
@@ -282,9 +308,13 @@
                             <span id="subtotal">$0</span>
                         </div>
 
-                        <div class="summary-row">
+                        <div class="summary-row" id="shipping-row">
                             <span>Envío</span>
                             <span id="shipping-cost">Gratis</span>
+                        </div>
+                        <div class="summary-row" id="gift-card-row" hidden>
+                            <span>Bono de regalo</span>
+                            <span id="gift-card-amount"></span>
                         </div>
 
                         <div class="summary-row summary-row--total">

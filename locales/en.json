@@ -253,5 +253,13 @@
   "search_empty": "No results for “{q}”.",
   "search_error": "We couldn't load the products. Try again.",
   "search_sold_out": "Sold out",
-  "search_see_all": "See all"
+  "search_see_all": "See all",
+  "nav_gift_card": "Gift card",
+  "gift_value": "Value",
+  "gift_from": "From",
+  "gift_terms_html": "<p>This gift card is a bearer document.</p><ul class=\"gift-terms\"><li>The gift card balance can be redeemed only on our website.</li><li>The gift card will be sent to the email address provided at the time of purchase.</li><li>It can be redeemed partially or in full.</li><li>It cannot be exchanged for cash.</li><li>It is valid for one year from the date of purchase.</li><li>If the purchase exceeds the gift card balance, the difference must be paid with any payment method.</li><li>The gift card will not be accepted if it shows any kind of tampering.</li><li>HEBRANTE is not responsible for the theft or loss of the gift card.</li></ul>",
+  "gift_added": "Gift card added to cart",
+  "oc_gift_card": "Gift card",
+  "oc_gift_delivery": "Delivered by email",
+  "oc_contact_details": "Contact details"
 }

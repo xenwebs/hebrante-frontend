@@ -171,7 +171,13 @@ function renderOrder(order, orderId) {
 
   const customerName = [order.firstName, order.lastName].filter(Boolean).join(" ")
 
-  const addressLines = [
+  // Заказ только из бонусов: адреса нет, бонус приходит на почту
+  const giftOnly = (Array.isArray(order.items) ? order.items : []).length > 0 &&
+    order.items.every(item => item?.type === "gift_card")
+  const giftCardAmount = Number(order.giftCardAmount) || 0
+  const paymentLabel = order.paymentMethod === "gift_card" ? t("oc_gift_card") : order.paymentMethod
+
+  const addressLines = giftOnly ? [customerName].filter(Boolean) : [
     customerName,
     [order.street, order.apartment].filter(Boolean).join(", "),
     [order.city, order.state, order.zip].filter(Boolean).join(", "),
@@ -218,16 +224,16 @@ function renderOrder(order, orderId) {
     ${order.paymentMethod || order.paymentId ? `
       <div class="confirmation__block">
         <p class="t3 confirmation__label">${t("oc_payment")}</p>
-        ${order.paymentMethod ? `<p class="t2 confirmation__value">${escapeHtml(order.paymentMethod)}</p>` : ""}
+        ${order.paymentMethod ? `<p class="t2 confirmation__value">${escapeHtml(paymentLabel)}</p>` : ""}
         ${order.paymentId ? `<p class="t3 confirmation__label">${t("oc_transaction_id")}: ${escapeHtml(order.paymentId)}</p>` : ""}
       </div>
     ` : ""}
 
     <div class="confirmation__block">
-      <p class="t3 confirmation__label">${t("oc_shipping_details")}</p>
+      <p class="t3 confirmation__label">${t(giftOnly ? "oc_contact_details" : "oc_shipping_details")}</p>
       ${addressLines.map(line => `<p class="t2 confirmation__value">${escapeHtml(line)}</p>`).join("")}
       ${contactLines.length ? `<p class="t3 confirmation__label">${contactLines.map(escapeHtml).join(" · ")}</p>` : ""}
-      <p class="t3 confirmation__label">${shippingLabel}</p>
+      ${giftOnly ? "" : `<p class="t3 confirmation__label">${shippingLabel}</p>`}
     </div>
 
     ${order.trackingNumber ? `
@@ -257,10 +263,18 @@ function renderOrder(order, orderId) {
         </div>
       ` : ""}
 
+      ${giftOnly ? "" : `
       <div class="confirmation__row confirmation__row--muted">
         <span class="t2">${shippingLabel}</span>
         <span class="t2">${shippingCost === 0 ? t("oc_free") : `$${money.format(shippingCost)}`}</span>
-      </div>
+      </div>`}
+
+      ${giftCardAmount > 0 ? `
+        <div class="confirmation__row confirmation__row--discount">
+          <span class="t2">${t("oc_gift_card")}${order.giftCardCode ? ` (${escapeHtml(order.giftCardCode)})` : ""}</span>
+          <span class="t2">−$${money.format(giftCardAmount)}</span>
+        </div>
+      ` : ""}
 
       <div class="confirmation__row confirmation__row--total">
         <span class="h3">${t("oc_total")}</span>
@@ -297,7 +311,9 @@ function renderItem(item) {
       <div class="confirmation-item__details">
         <div class="confirmation-item__info">
           <p class="t2">${escapeHtml(item.title || t("oc_product"))}</p>
-          <p class="t3 confirmation__label">${t("size")}: ${escapeHtml(String(item.size || "—").toUpperCase())}</p>
+          <p class="t3 confirmation__label">${item?.type === "gift_card"
+            ? t("oc_gift_delivery")
+            : `${t("size")}: ${escapeHtml(String(item.size || "—").toUpperCase())}`}</p>
           ${quantity > 1 ? `<p class="t3 confirmation__label">${t("oc_quantity")}: ${quantity}</p>` : ""}
         </div>
         <p class="t2 confirmation-item__price">$${money.format(lineTotal)}</p>

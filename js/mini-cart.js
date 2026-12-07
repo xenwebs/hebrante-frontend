@@ -1,4 +1,4 @@
-import { getCart, removeFromCart, increaseQuantity, decreaseQuantity } from "./cart.js"
+import { getCart, removeFromCart, increaseQuantity, decreaseQuantity, itemDetailLabel } from "./cart.js"
 import { getLanguage } from "./lang.js"
 
 export function initMiniCart() {
@@ -112,7 +112,7 @@ function updateMiniCartContent() {
       
       <div class="mini-cart__item-info">
         <h4 class="mini-cart__item-title">${item.title}</h4>
-        <p class="mini-cart__item-size">Talla: ${item.size}</p>
+        <p class="mini-cart__item-size">${itemDetailLabel(item, getLanguage())}</p>
         <p class="mini-cart__item-price">$${new Intl.NumberFormat("es-CO").format(item.price)}</p>
         
         <div class="mini-cart__item-controls">

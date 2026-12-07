@@ -2,6 +2,40 @@ import { showMiniCart } from "./mini-cart.js"
 
 const CART_KEY = "cart"
 
+// ==================== БОНУС (GIFT CARD) ====================
+// Правила те же, что на сервере (netlify/functions/lib/gift-card.js).
+// Здесь — только для интерфейса: настоящую проверку делает create-order.
+export const GIFT_CARD = {
+  id: "gift-card",
+  min: 150000,
+  max: 3000000,
+  step: 50000,
+  maxQuantity: 5,
+  image: "/assets/image/gift-card.png"
+}
+
+export const isGiftItem = (item) => item?.type === "gift_card" || item?.id === GIFT_CARD.id
+
+// Строка бонуса в корзине. size = сумма: так бонусы разных сумм остаются
+// отдельными строками, а вся логика корзины по (id, size) работает без изменений
+export function makeGiftCartItem(amount) {
+  return {
+    id: GIFT_CARD.id,
+    type: "gift_card",
+    amount,
+    size: String(amount),
+    title: "Gift card",
+    price: amount,
+    image: GIFT_CARD.image
+  }
+}
+
+// Вторая строка под названием товара: «Talla: M» или пометка бонуса
+export function itemDetailLabel(item, lang = "es") {
+  if (isGiftItem(item)) return lang === "en" ? "Delivered by email" : "Se envía por correo"
+  return `${lang === "en" ? "Size" : "Talla"}: ${item.size}`
+}
+
 // получить корзину
 export function getCart() {
   return JSON.parse(localStorage.getItem(CART_KEY)) || []
@@ -14,6 +48,9 @@ function saveCart(cart) {
 
 // ✅ УПРОЩЁННАЯ ФУНКЦИЯ: проверка стока перед добавлением
 async function checkStock(product) {
+  // У бонуса нет стока — только лимит количества в одной строке
+  if (isGiftItem(product)) return { isValid: true, availableStock: GIFT_CARD.maxQuantity }
+
   try {
     // Используем stock_by_size который уже приходит с товаром
     const stock = product.stock_by_size || {}
@@ -163,6 +200,16 @@ export async function increaseQuantity(id, size) {
   )
 
   if (!item) return { success: false, message: "Producto no encontrado" }
+
+  if (isGiftItem(item)) {
+    if (item.quantity >= GIFT_CARD.maxQuantity) {
+      return { success: false, message: `Máximo ${GIFT_CARD.maxQuantity} bonos del mismo valor por pedido` }
+    }
+    item.quantity += 1
+    saveCart(cart)
+    updateCartCount()
+    return { success: true }
+  }
 
   // ✅ Проверь сток перед увеличением
   const stock = item.stock_by_size || {}

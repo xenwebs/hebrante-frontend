@@ -9,8 +9,19 @@
 //
 // Публичное право create у Order в Strapi после этого выключено —
 // создать заказ можно только через эту функцию (серверным токеном).
+//
+// Бонусы (gift card):
+//  • строка бонуса в корзине: { id: "gift-card", amount, quantity } — сумму
+//    проверяем по правилам (150.000–3.000.000, шаг 50.000), стока у бонуса нет;
+//  • заказ только из бонусов не требует адреса и доставки;
+//  • промокод на бонусы не действует, и в одном заказе нельзя одновременно
+//    использовать промокод и оплачивать бонусом;
+//  • оплата бонусом (giftCardCode): списываем min(остаток, итог); если бонус
+//    покрыл всё — заказ сразу оплачен, Bold не нужен.
 
 import { json, loadValidPromo, calculateDiscount, subtotalOf } from "./lib/promo.js"
+import { GIFT_CARD, isValidGiftAmount, checkGiftCard, strapiPut } from "./lib/gift-card.js"
+import { afterPayment, isGiftLine, shippingStatusFor } from "./lib/fulfill.js"
 import { getFinalPrice } from "../../js/price.js"
 
 const STRAPI_URL = (process.env.STRAPI_URL || "https://proper-gem-a18dd78c57.strapiapp.com").replace(/\/+$/, "")
@@ -30,6 +41,8 @@ const CUSTOMER_FIELDS = {
   street: 200, apartment: 100, city: 100, state: 100, zip: 20
 }
 const OPTIONAL_FIELDS = new Set(["apartment"])
+// Для заказа только из бонусов адрес не нужен — код приходит на почту
+const ADDRESS_FIELDS = new Set(["street", "apartment", "city", "state", "zip"])
 
 async function fetchWithTimeout(url, options = {}, ms = 8000) {
   const ctrl = new AbortController()
@@ -43,11 +56,12 @@ async function fetchWithTimeout(url, options = {}, ms = 8000) {
 
 // ---------- разбор входных данных ----------
 
-function parseCustomer(raw) {
+function parseCustomer(raw, { needsAddress = true } = {}) {
   const customer = {}
   for (const [field, max] of Object.entries(CUSTOMER_FIELDS)) {
     const value = String(raw?.[field] ?? "").trim()
-    if (!value && !OPTIONAL_FIELDS.has(field)) return { error: `missing_${field}` }
+    const optional = OPTIONAL_FIELDS.has(field) || (!needsAddress && ADDRESS_FIELDS.has(field))
+    if (!value && !optional) return { error: `missing_${field}` }
     if (value.length > max) return { error: `too_long_${field}` }
     customer[field] = value
   }
@@ -62,6 +76,21 @@ function parseItems(raw) {
 
   const lines = new Map()
   for (const item of raw) {
+    // Строка бонуса: своя проверка, без размера и стока
+    if (String(item?.id ?? "").trim() === GIFT_CARD.id) {
+      const amount = Number(item?.amount)
+      const quantity = Number(item?.quantity)
+      if (!isValidGiftAmount(amount)) return { error: "invalid_gift_amount" }
+      if (!Number.isInteger(quantity) || quantity < 1) return { error: "invalid_quantity" }
+
+      const key = `${GIFT_CARD.id}|${amount}`
+      const line = lines.get(key) || { gift: true, amount, quantity: 0 }
+      line.quantity += quantity
+      if (line.quantity > GIFT_CARD.maxQuantity) return { error: "invalid_quantity" }
+      lines.set(key, line)
+      continue
+    }
+
     const slug = String(item?.id ?? "").trim()
     // Размер сохраняем в том же виде, что прислала корзина
     // (lib/stock.js сам приводит его к нижнему регистру при списании)
@@ -116,6 +145,33 @@ async function saveOrder(order) {
   return (await res.json())?.data
 }
 
+// ---------- заказ целиком оплачен бонусом ----------
+
+async function completeWithGiftCard(saved, { items, customer, giftCardAmount, giftCardCode, host }) {
+  const documentId = saved.documentId
+
+  // Повторная проверка уже после создания заказа: если два заказа с одним
+  // кодом пришли одновременно, второй увидит бронь первого
+  const recheck = await checkGiftCard(giftCardCode, { excludeOrderId: documentId })
+  if (!recheck.card || recheck.balance < giftCardAmount) {
+    await strapiPut(`/orders/${documentId}`, { orderStatus: "cancelled" }).catch(() => {})
+    console.warn("⚠️ Bono sin saldo suficiente al confirmar:", documentId, giftCardCode)
+    return json(409, { error: `gift_card_${recheck.error || "empty"}` })
+  }
+
+  await strapiPut(`/orders/${documentId}`, {
+    orderStatus: "paid",
+    paymentMethod: "gift_card",
+    paidAt: new Date().toISOString(),
+    shippingStatus: shippingStatusFor(items)
+  })
+  console.log("✅ Pedido pagado con bono:", documentId, giftCardCode, giftCardAmount)
+
+  await afterPayment({ documentId, items, email: customer.email }, { host })
+
+  return json(200, { documentId, total: 0, giftCardAmount, paid: true })
+}
+
 // ---------- handler ----------
 
 export const handler = async (event) => {
@@ -133,21 +189,45 @@ export const handler = async (event) => {
   }
 
   // 1) Входные данные
-  const { customer, error: customerError } = parseCustomer(body.customer)
-  if (customerError) return json(400, { error: customerError })
-
   const { lines, error: itemsError } = parseItems(body.items)
   if (itemsError) return json(400, { error: itemsError })
 
-  const shippingMethod = String(body.shippingMethod || "standard")
+  const giftOnly = lines.every(l => l.gift)
+  const hasGiftLines = lines.some(l => l.gift)
+
+  const { customer, error: customerError } = parseCustomer(body.customer, { needsAddress: !giftOnly })
+  if (customerError) return json(400, { error: customerError })
+
+  // Заказ только из бонусов — без доставки
+  const shippingMethod = giftOnly ? "standard" : String(body.shippingMethod || "standard")
   if (!(shippingMethod in SHIPPING_COSTS)) return json(400, { error: "invalid_shipping" })
+
+  const promoCode = String(body.promoCode || "").trim()
+  const giftCardCode = String(body.giftCardCode || "").trim()
+  if (promoCode && giftCardCode) return json(409, { error: "gift_card_with_promo" })
+  // Бонусом нельзя оплатить другие бонусы
+  if (giftCardCode && hasGiftLines) return json(409, { error: "gift_card_for_gift_card" })
 
   try {
     // 2) Цены — только из Strapi
-    const products = await loadProducts([...new Set(lines.map(l => l.slug))])
+    const productSlugs = [...new Set(lines.filter(l => !l.gift).map(l => l.slug))]
+    const products = productSlugs.length ? await loadProducts(productSlugs) : new Map()
 
     const items = []
     for (const line of lines) {
+      if (line.gift) {
+        items.push({
+          id: GIFT_CARD.id,
+          type: "gift_card",
+          title: "Gift card",
+          price: line.amount,
+          size: "",
+          quantity: line.quantity,
+          image: "/assets/image/gift-card.png"
+        })
+        continue
+      }
+
       const product = products.get(line.slug)
       if (!product) return json(409, { error: "product_unavailable", item: line.slug })
 
@@ -171,31 +251,47 @@ export const handler = async (event) => {
       })
     }
 
-    // 3) Промокод — та же проверка, что в validate-promo / generate-hash
+    // 3) Промокод — та же проверка, что в validate-promo / generate-hash.
+    //    Считается только по товарам: на бонусы скидка не действует.
     let discount = 0
     let promoFields = {}
-    const promoCode = String(body.promoCode || "").trim()
+    const productItems = items.filter(i => !isGiftLine(i))
 
     if (promoCode) {
+      if (productItems.length === 0) return json(409, { error: "promo_not_applicable" })
+
       const result = await loadValidPromo(promoCode)
       if (!result.promo) return json(409, { error: `promo_${result.error}` })
 
       const { promo } = result
-      if (promo.minPurchase && subtotalOf(items) < promo.minPurchase) {
+      if (promo.minPurchase && subtotalOf(productItems) < promo.minPurchase) {
         return json(409, { error: "promo_min_purchase" })
       }
-      if (promo.applicableIds && !items.some(i => promo.applicableIds.includes(i.id))) {
+      if (promo.applicableIds && !productItems.some(i => promo.applicableIds.includes(i.id))) {
         return json(409, { error: "promo_not_applicable" })
       }
 
-      discount = calculateDiscount(items, promo.discountPercent, promo.applicableIds)
+      discount = calculateDiscount(productItems, promo.discountPercent, promo.applicableIds)
       promoFields = { promoCode: promo.code, discountPercent: promo.discountPercent }
     }
 
-    // 4) Итог
+    // 4) Итог до бонуса
     const subtotal = subtotalOf(items)
-    const shippingCost = SHIPPING_COSTS[shippingMethod]
-    const total = subtotal - discount + shippingCost
+    const shippingCost = giftOnly ? 0 : SHIPPING_COSTS[shippingMethod]
+    const totalBeforeGift = subtotal - discount + shippingCost
+
+    // 4.5) Оплата бонусом: списываем сколько есть, но не больше итога
+    let giftFields = {}
+    let giftCardAmount = 0
+    if (giftCardCode) {
+      const result = await checkGiftCard(giftCardCode)
+      if (!result.card) return json(409, { error: `gift_card_${result.error}` })
+      giftCardAmount = Math.min(result.balance, totalBeforeGift)
+      giftFields = { giftCardCode: result.card.code, giftCardAmount }
+    }
+
+    // total — сколько осталось заплатить через Bold
+    const total = totalBeforeGift - giftCardAmount
 
     // 5) Сохраняем. orderStatus ставим только здесь — браузер на него не влияет.
     const saved = await saveOrder({
@@ -207,15 +303,24 @@ export const handler = async (event) => {
       discount,
       shippingCost,
       total,
-      ...promoFields
+      ...promoFields,
+      ...giftFields
     })
 
     if (!saved?.documentId) throw new Error("Strapi no devolvió documentId")
 
-    console.log("✅ Pedido creado:", saved.documentId, JSON.stringify({ total, lines: items.length, promo: promoFields.promoCode || null }))
+    console.log("✅ Pedido creado:", saved.documentId, JSON.stringify({
+      total, lines: items.length, promo: promoFields.promoCode || null,
+      giftCard: giftFields.giftCardCode || null, giftCardAmount
+    }))
+
+    // 6) Бонус покрыл всю сумму — оплачиваем заказ сразу, без Bold
+    if (giftCardAmount > 0 && total === 0) {
+      return await completeWithGiftCard(saved, { items, customer, giftCardAmount, giftCardCode: giftFields.giftCardCode, host: event.headers?.host })
+    }
 
     // Браузер получает итог отсюда и именно его передаёт в Bold
-    return json(200, { documentId: saved.documentId, subtotal, discount, shippingCost, total })
+    return json(200, { documentId: saved.documentId, subtotal, discount, shippingCost, giftCardAmount, total })
 
   } catch (error) {
     console.error("❌ create-order:", error.message)
