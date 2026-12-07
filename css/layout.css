@@ -4002,10 +4002,44 @@ body.search-open {
 }
 
 @media (max-width: 768px) {
-    /* Кнопка ES на мобильном шире своего контейнера (.lang-dropdown) и «съедает»
-       отступ — добавляем его лупе, чтобы расстояния ES · лупа · корзина были ровными */
-    .header__search-btn {
-        margin-left: calc(var(--space-lg) + 10vw);
+    /* Правая часть хедера на мобильном: ES · лупа · корзина · бургер.
+       Видимые промежутки между всеми элементами одинаковые (~5.5vw),
+       а у каждой иконки зона тапа больше самой иконки (8vw ≈ 31px).
+       Видимый промежуток = gap (1.5vw) + поля зон тапа по краям иконок. */
+    .header__right {
+        gap: 1.5vw;
+    }
+
+    /* ES: контейнер по ширине кнопки (раньше кнопка вылезала за него
+       и «съедала» отступ), поля кнопки = полям зон тапа у иконок */
+    .lang-dropdown {
+        width: auto;
+    }
+
+    .lang-dropdown__btn {
+        padding: var(--space-sm) 2vw;
+    }
+
+    .header__icon {
+        width: 8vw;
+        height: 8vw;
+        margin-left: 0;
+    }
+
+    .header__icon svg {
+        width: 4vw;
+        height: 4vw;
+    }
+
+    /* Бургер: линии остаются 24px, поля по бокам — те же 2vw, что у иконок.
+       Отрицательный margin прижимает сами линии к правому краю контейнера */
+    .header__burger {
+        box-sizing: content-box;
+        width: 24px;
+        height: 8vw;
+        padding: 0 2vw;
+        margin-right: -2vw;
+        justify-content: center;
     }
 
     /* На мобильном панель — на весь экран под хедером */
