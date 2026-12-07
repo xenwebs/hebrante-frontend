@@ -4069,6 +4069,17 @@ body.search-open {
     }
 }
 
+/* Кнопка языка: стрелка была инлайновой svg на базовой линии текста
+   и поэтому сидела выше букв — центрируем её флексом (и десктоп, и мобильный) */
+.lang-dropdown__btn span {
+    display: flex;
+    align-items: center;
+}
+
+.lang-dropdown__btn svg {
+    display: block;
+}
+
 /* Поиск на странице каталога: поле вместо заголовка «TODO» */
 .catalog-search {
     width: 100%;
