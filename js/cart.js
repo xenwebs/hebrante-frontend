@@ -110,18 +110,48 @@ export function getCartCount() {
   }, 0)
 }
 
+// Ширина и края цифр Mohave в единицах шрифта (2000 на кегль): [левый край, правый край, ширина знака].
+// По ним цифра ставится точно в центр кружка: у «1», например, сам знак сдвинут
+// влево внутри своей ширины, и обычное центрирование текста увело бы её вбок.
+const DIGIT_METRICS = {
+  0: [156, 856, 1012], 1: [46, 350, 528], 2: [92, 792, 890], 3: [94, 794, 934], 4: [54, 894, 950],
+  5: [158, 858, 978], 6: [156, 856, 994], 7: [38, 718, 776], 8: [140, 840, 980], 9: [138, 838, 994]
+}
+const CAP_HEIGHT = 1500 / 2000   // высота цифр = высота заглавных, в долях кегля
+
+// Цифра рисуется внутри SVG с рассчитанными координатами, а не обычным текстом:
+// браузеры по-разному округляют строку на таком маленьком кружке (14px),
+// и цифра уезжала то вверх (iPhone), то вниз (десктоп)
+function countBadgeSVG(count) {
+  const text = count > 99 ? "99" : String(count)
+  const fontSize = text.length === 1 ? 62 : 52        // в единицах viewBox 0..100
+  const k = fontSize / 2000
+
+  let pen = 0, left = Infinity, right = -Infinity
+  for (const ch of text) {
+    const [xMin, xMax, adv] = DIGIT_METRICS[ch]
+    left = Math.min(left, pen + xMin)
+    right = Math.max(right, pen + xMax)
+    pen += adv
+  }
+  const x = 50 - ((left + right) / 2) * k             // центр знаков → центр кружка
+  const y = 50 + (CAP_HEIGHT * fontSize) / 2          // базовая линия: центр цифр → центр кружка
+
+  return `<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">` +
+    `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" font-size="${fontSize}">${text}</text></svg>`
+}
+
 export function updateCartCount() {
   const countEl = document.querySelector(".cart-count")
   if (!countEl) return
 
   const count = getCartCount()
-  
-  if (count === 0) {
-    countEl.style.display = "none"  // Скрываем если 0
-  } else {
-    countEl.style.display = "inline-block"  // Показываем если > 0
-    countEl.textContent = count
-  }
+
+  // Видимость решает CSS (.cart-count:not(:empty)) — инлайновый display больше не ставим:
+  // раньше он ломал центрирование цифры
+  countEl.style.display = ""
+  countEl.innerHTML = count > 0 ? countBadgeSVG(count) : ""
+  countEl.setAttribute("aria-label", count > 0 ? String(count) : "")
 }
 
 // увеличить количество
