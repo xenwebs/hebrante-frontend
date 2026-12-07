@@ -30,6 +30,7 @@
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Mohave:ital,wght@0,300..700;1,300..700&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="/css/preloader.css">
         <link rel="stylesheet" href="/css/main.css">
         <link rel="stylesheet" href="/css/layout.css">
         <link rel="stylesheet" href="/css/components.css">
@@ -43,19 +44,22 @@
         <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TKTLLJZZ"
         height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
          
+        <div id="global-preloader" class="global-preloader global-preloader--modern" aria-hidden="true">
+            <!-- логотип с анимацией вставляет /js/preloader.js -->
+        </div>
         <div id="header">
         </div>
         <main>
             <div class="container__politics">
-                <div class="text-block" id="content">
-                    <div class="loader">Cargando contenido...</div>
-                </div>
+                <!-- текст подгружается из Strapi (js/shipping-policy.js), пока — прелоадер -->
+                <div class="text-block" id="content"></div>
             </div>
         </main>
 
         <div id="footer">  
         </div>
 
+        <script src="/js/preloader.js"></script>
         <script type="module" src="/js/main.js"></script>
         <script src="/js/shipping-policy.js"></script>
     </body>
