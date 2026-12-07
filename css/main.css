@@ -172,6 +172,12 @@ body {
     font-size: var(--h1);
     font-weight: var(--text-light);
     text-transform: var(--text-uppercase);
+    /* Было normal (≈1.39 у Mohave): в многострочных заголовках строки слишком расходились.
+       padding возвращает ту часть высоты, которую убрал line-height, — поэтому
+       отступы вокруг однострочных заголовков остаются ровно такими же, как были,
+       а сжимается только расстояние между строками */
+    line-height: 1.1;
+    padding-block: calc((1.393em - 1.1em) / 2);
 }
 
 .h2 {
@@ -179,6 +185,9 @@ body {
     font-size: var(--h2);
     font-weight: var(--text-light);
     text-transform: var(--text-uppercase);
+    /* Чуть плотнее normal (≈1.39), но мягче, чем у h1. padding — как у .h1 */
+    line-height: 1.25;
+    padding-block: calc((1.393em - 1.25em) / 2);
 }
 
 .h3 {
