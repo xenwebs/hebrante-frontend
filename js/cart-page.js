@@ -4,7 +4,35 @@ import {
   decreaseQuantity
 } from "./cart.js"
 
+// Нижний бар с суммой фиксирован внизу экрана. Когда до футера доскроллили,
+// бар поднимается ровно настолько, насколько футер заехал в экран, — то есть
+// стоит прямо над футером и не наезжает на него. На короткой странице,
+// где футер виден сразу, бар просто стоит над футером и остаётся доступен.
+function dockCartBarAboveFooter() {
+  const bar = document.querySelector(".cart-bar")
+  const footer = document.getElementById("footer")
+  if (!bar || !footer) return
+
+  let scheduled = false
+  const update = () => {
+    scheduled = false
+    const overlap = window.innerHeight - footer.getBoundingClientRect().top
+    bar.style.transform = overlap > 0 ? `translateY(${-overlap}px)` : ""
+  }
+  const schedule = () => {
+    if (!scheduled) { scheduled = true; requestAnimationFrame(update) }
+  }
+
+  window.addEventListener("scroll", schedule, { passive: true })
+  window.addEventListener("resize", schedule)
+  // футер подгружается отдельно (main.js) — пересчитываем, когда он появится
+  if ("ResizeObserver" in window) new ResizeObserver(schedule).observe(footer)
+  schedule()
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+
+  dockCartBarAboveFooter()
 
   const container = document.querySelector(".cart-items")
   const totalEl = document.querySelector(".cart-total")

@@ -190,6 +190,7 @@ class GlobalPreloader {
     clearTimeout(this.hideTimeout);
     const wasHidden = this.preloader.classList.contains('hidden');
     this.preloader.classList.remove('hidden');
+    this.lockScroll(true);
     this.showTime = Date.now();
 
     // повторный показ на уже открытой странице (например collections.js) —
@@ -218,9 +219,15 @@ class GlobalPreloader {
       }
       clearTimeout(this.safetyTimeout);
       this.preloader.classList.add('hidden');
+      this.lockScroll(false);
       this.showTime = null;
       this.notificarDone();
     }, delay + remaining);
+  }
+
+  // Пока прелоадер виден — страница под ним не прокручивается
+  lockScroll(on) {
+    document.documentElement.classList.toggle('preloader-active', on);
   }
 
   hideImmediately() {
@@ -230,6 +237,7 @@ class GlobalPreloader {
     this.ready = true;
     this.introDone = null;
     this.preloader.classList.add('hidden');
+    this.lockScroll(false);
     this.showTime = null;
     this.notificarDone();
   }
