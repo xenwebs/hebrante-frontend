@@ -3786,3 +3786,259 @@ select.has-error {
 
 
 
+
+
+/* --------- SEARCH (лупа в хедере + панель поиска) --------- */
+
+.header__search-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    color: inherit;
+}
+
+body.search-open {
+    overflow: hidden;
+}
+
+/* Корневой слой: под хедером (z 12000), над всем остальным */
+.search {
+    position: fixed;
+    inset: var(--header-height) 0 0 0;
+    z-index: 11500;
+    visibility: hidden;
+    pointer-events: none;
+    transition: visibility 0s linear 0.3s;
+}
+
+.search.is-open {
+    visibility: visible;
+    pointer-events: auto;
+    transition: visibility 0s;
+}
+
+.search__overlay {
+    position: absolute;
+    inset: 0;
+    background-color: rgba(33, 39, 27, 0.35);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.search__panel {
+    position: relative;
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background-color: var(--color-white);
+    box-shadow: var(--shadow-sm);
+    opacity: 0;
+    transform: translateY(-1vh);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.search.is-open .search__overlay { opacity: 1; }
+.search.is-open .search__panel { opacity: 1; transform: none; }
+
+.search__inner {
+    box-sizing: border-box;
+    width: var(--container-width);
+    margin: 0 auto;
+    padding: var(--space-lg) 0 var(--space-xl);
+}
+
+.search__bar {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--space-md);
+    border-bottom: var(--border-black);
+    padding-bottom: var(--space-xs);
+}
+
+.search__input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    outline: none;
+    background: transparent;
+    -webkit-appearance: none;
+    appearance: none;
+    font-family: var(--font-main);
+    font-size: var(--h2);
+    font-weight: var(--text-light);
+    text-transform: var(--text-uppercase);
+    line-height: 1.2;
+    color: var(--color-black);
+}
+
+.search__input::placeholder {
+    /* общий input::placeholder из components.css делает текст мелким — перебиваем */
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: inherit;
+    text-transform: inherit;
+    color: var(--color-price-old);
+    opacity: 1;
+}
+
+/* Убираем встроенный крестик type=search — у нас своя кнопка «Cerrar» */
+.search__input::-webkit-search-cancel-button,
+.search__input::-webkit-search-decoration {
+    -webkit-appearance: none;
+}
+
+.search__close {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xxs);
+    padding: var(--space-xxs) 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: var(--font-main);
+    font-size: var(--text-md);
+    font-weight: var(--text-light);
+    text-transform: var(--text-uppercase);
+    color: var(--color-black);
+}
+
+.search__close svg {
+    width: var(--text-lg);
+    height: var(--text-lg);
+}
+
+.search__suggestions,
+.search__status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-xs) var(--space-lg);
+    margin-top: var(--space-md);
+    font-family: var(--font-main);
+    font-size: var(--text-lg);
+    font-weight: var(--text-light);
+    text-transform: var(--text-uppercase);
+    color: var(--color-black);
+}
+
+.search__suggestions[hidden] { display: none; }
+.search__status:empty { display: none; }
+
+.search__status,
+.search__label {
+    color: var(--color-price-old);
+}
+
+.search__link {
+    color: var(--color-black);
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+    text-decoration-thickness: 1px;
+}
+
+.search__results {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--space-lg) var(--space-md);
+    margin-top: var(--space-md);
+}
+
+.search__results:empty { display: none; }
+
+.search-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-xxs);
+    text-decoration: none;
+    color: var(--color-black);
+    font-family: var(--font-main);
+    font-size: var(--text-md);
+    font-weight: var(--text-light);
+    text-transform: var(--text-uppercase);
+    line-height: 1.3;
+}
+
+.search-card__media {
+    display: block;
+    aspect-ratio: 1 / 1;
+    margin-bottom: var(--space-xs);
+}
+
+.search-card__media img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transition: opacity 0.2s ease;
+}
+
+.search-card__price s {
+    color: var(--color-price-old);
+}
+
+.search-card--sold-out {
+    color: var(--color-sold-out);
+}
+
+.search-card--sold-out .search-card__media img {
+    opacity: 0.5;
+}
+
+@media (hover: hover) {
+    .search-card:hover .search-card__media img { opacity: 0.8; }
+    .search-card:hover .search-card__title { text-decoration: underline; text-underline-offset: 0.3em; }
+    .search__link:hover { text-decoration: none; }
+}
+
+.search__input:focus-visible { outline: none; }
+.search-card:focus-visible,
+.search__link:focus-visible,
+.search__close:focus-visible,
+.header__search-btn:focus-visible {
+    outline: 1px solid var(--color-black);
+    outline-offset: 4px;
+}
+
+@media (max-width: 768px) {
+    /* Кнопка ES на мобильном шире своего контейнера (.lang-dropdown) и «съедает»
+       отступ — добавляем его лупе, чтобы расстояния ES · лупа · корзина были ровными */
+    .header__search-btn {
+        margin-left: calc(var(--space-lg) + 10vw);
+    }
+
+    /* На мобильном панель — на весь экран под хедером */
+    .search__panel {
+        height: 100%;
+        box-shadow: none;
+    }
+
+    .search__inner {
+        padding: var(--space-xl) 0 var(--space-xxl);
+    }
+
+    .search__input {
+        font-size: var(--h1);
+    }
+
+    .search__close-text { display: none; }
+
+    .search__close svg {
+        width: 6vw;
+        height: 6vw;
+    }
+
+    .search__results {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--space-xl) var(--space-md);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .search,
+    .search__overlay,
+    .search__panel {
+        transition: none;
+    }
+}

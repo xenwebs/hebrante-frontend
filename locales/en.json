@@ -242,5 +242,15 @@
   "oc_error_no_id": "We couldn't find your order number.",
   "oc_error_load": "We couldn't load your order details right now.",
   "oc_error_note": "If you already completed the payment, your order is registered. Save this number and write to us if you need help.",
-  "menu_label": "Menu"
+  "menu_label": "Menu",
+  "search_open": "Search",
+  "search_placeholder": "Search",
+  "search_close": "Close",
+  "search_collections": "Collections:",
+  "search_all": "View all",
+  "search_count_one": "1 result",
+  "search_count_many": "{n} results",
+  "search_empty": "No results for “{q}”.",
+  "search_error": "We couldn't load the products. Try again.",
+  "search_sold_out": "Sold out"
 }
