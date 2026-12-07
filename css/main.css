@@ -83,7 +83,9 @@
     /* от заголовка до контента */
     --title-gap: 6vh;           /* основной: коллекции, марка, история, тексты-блоки */
     --title-gap-grid: 8vh;      /* сетки товаров: в фото и так много воздуха */
-    --title-gap-commerce: 4vh;  /* корзина и checkout — шаги одного процесса */
+    --title-gap-checkout: 6vh;  /* checkout: под заголовком сразу подзаголовок формы */
+    --title-gap-commerce: 4vh;  /* корзина */
+    --title-gap-text: 4vh;      /* политики: заголовок → первый абзац */
 
     --container-width: 80vw;
     --container__politics-width: 30vw;

@@ -4089,9 +4089,16 @@ body.search-open {
     }
 }
 
-/* От заголовка до формы — как в корзине */
+/* От заголовка до формы. Больше, чем в корзине: сразу под заголовком
+   идёт подзаголовок секции, и с маленьким отступом они слипаются */
 .checkout__form-section {
-    gap: var(--title-gap-commerce);
+    gap: var(--title-gap-checkout);
+}
+
+/* Политики: между абзацами остаётся --height-xs (gap у .text-block),
+   а под заголовком добавляем, чтобы в сумме вышло --title-gap-text */
+.container__politics .text-block > h1:first-child {
+    margin-bottom: calc(var(--title-gap-text) - var(--height-xs));
 }
 
 /* Пустой блок сообщений стоял между заголовком и формой и добавлял
