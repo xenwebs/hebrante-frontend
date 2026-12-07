@@ -77,11 +77,19 @@
     --height-xs: 2vh;
     --height-xxs: 1vh;
 
+    /* =========== ОТСТУПЫ ЗАГОЛОВКОВ СТРАНИЦ =========== */
+    /* от хедера до заголовка страницы — одинаково на всех разделах */
+    --page-top: 6vh;
+    /* от заголовка до контента */
+    --title-gap: 6vh;           /* основной: коллекции, марка, история, тексты-блоки */
+    --title-gap-grid: 8vh;      /* сетки товаров: в фото и так много воздуха */
+    --title-gap-commerce: 4vh;  /* корзина и checkout — шаги одного процесса */
+
     --container-width: 80vw;
     --container__politics-width: 30vw;
     --container__brand-width: 80vw;
     
-    --brand-top: 6vh;
+    --brand-top: var(--page-top);
  
     /* ширина текстовой колонки */
     --brand-text-col: 20vw;

@@ -534,7 +534,7 @@ main {
     max-width: var(--container-width);
     margin: 0 auto;
     width: 100%;
-    padding: 6vh 0 12vh;
+    padding: var(--page-top) 0 12vh;
     height: auto;
 }
 
@@ -542,12 +542,12 @@ main {
     max-width: var(--container-width);
     margin: 0 auto;
     width: 100%;
-    padding: 6vh 0 20vh;
+    padding: var(--page-top) 0 20vh;
     height: auto;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: var(--height-xxl);
+    gap: var(--title-gap-grid);
 }
 
 .recommendation-container {
@@ -566,19 +566,19 @@ main {
     max-width: var(--container-width);
     margin: 0 auto;
     width: 100%;
-    padding: 6vh 0 20vh;
+    padding: var(--page-top) 0 20vh;
     height: auto;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: var(--height-lg);
+    gap: var(--title-gap);
 }
 
 .container__politics {
     max-width: var(--container__politics-width);
     margin: 0 auto;
     width: 100%;
-    padding: 6vh 0 12vh;
+    padding: var(--page-top) 0 12vh;
     height: auto;
     display: flex;
     flex-direction: column;
@@ -590,7 +590,7 @@ main {
     max-width: var(--container__brand-width);
     margin: 0 auto;
     width: 100%;
-    padding: 6vh 0 12vh;
+    padding: var(--page-top) 0 12vh;
     min-height: 80vh;
     height: auto;
     display: flex;
@@ -1648,7 +1648,7 @@ main {
     display: flex;
     justify-content: center;
     gap: var(--space-xxl);
-    padding-top: var(--height-lg);
+    padding-top: var(--title-gap-commerce);
 }
 
 .cart-item {
@@ -2592,7 +2592,7 @@ select.has-error {
         max-width: calc(100vw - 40px);
         margin: 0 auto;
         width: 100%;
-        padding: 6vh 20px 12vh;
+        padding: var(--page-top) 20px 12vh;
         height: auto;
         display: flex;
         flex-direction: column;
@@ -4078,6 +4078,26 @@ body.search-open {
 
 .lang-dropdown__btn svg {
     display: block;
+}
+
+/* --------- ОТСТУПЫ ЗАГОЛОВКА CHECKOUT --------- */
+/* Сверху — как на всех страницах (общий .container даёт 10vh, он же
+   используется на странице товара, поэтому правим только checkout) */
+@media (min-width: 769px) {
+    .container:has(> .checkout-wrapper) {
+        padding-top: var(--page-top);
+    }
+}
+
+/* От заголовка до формы — как в корзине */
+.checkout__form-section {
+    gap: var(--title-gap-commerce);
+}
+
+/* Пустой блок сообщений стоял между заголовком и формой и добавлял
+   ещё один промежуток. Показывается, только когда в нём есть текст */
+#payment-message:empty {
+    display: none;
 }
 
 /* Поиск на странице каталога: поле вместо заголовка «TODO» */
