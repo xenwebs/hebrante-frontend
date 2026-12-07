@@ -89,6 +89,13 @@ export const handler = async (event) => {
   const reference = String(data.metadata?.reference || "")
   const orderRef = reference.replace("ORD-", "")
 
+  if (!orderRef && data.integration === "POS") {
+    // Venta en la tienda física (datáfono Bold): no es un pedido de la web.
+    // Su stock lo sigue descontando la clienta a mano en la hoja.
+    console.log("ℹ️ Venta en tienda física (POS), se ignora:", data.payment_id)
+    return { statusCode: 200, body: "pos sale ignored" }
+  }
+
   if (!orderRef) {
     // Payload completo: aquí se ve dónde (o si) vino la referencia, y quién pagó
     console.error("❌ Sin referencia de pedido (ORD-xxx) en el webhook. Payload:", JSON.stringify(payload).slice(0, 4000))
