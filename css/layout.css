@@ -4292,3 +4292,11 @@ body.search-open {
         padding-top: calc(var(--page-top) - 2vh);
     }
 }
+
+/* Кнопки «−» и «+» в корзине: без явного цвета Safari красит текст кнопок
+   в системный синий */
+.qty-btn {
+    color: var(--color-black);
+    font-family: var(--font-main);
+    -webkit-tap-highlight-color: transparent;
+}
