@@ -1,5 +1,6 @@
 import { productCard } from "../components/product-card.js"
 import { getLanguage } from "./lang.js"
+import { mapProducts } from "./products.js"
 
 const API_URL = "https://proper-gem-a18dd78c57.strapiapp.com"
 
@@ -187,25 +188,10 @@ export async function renderCollectionDetail() {
     const firstGrid = document.querySelector(".products-grid")
 
     if (firstGrid && productsData.data) {
-      const products = productsData.data.map(item => {
-        const imageUrl  = item.images?.[0]?.url || ""
-        const imageUrl2 = item.images?.[1]?.url || ""   // ✅ вторая картинка для hover
-
-        return {
-          // ✅ перевод названий продуктов внутри коллекции
-          title: lang === 'en' ? (item.title_en || item.title) : item.title,
-          price: item.price,
-          formattedPrice: new Intl.NumberFormat("es-CO").format(item.price),
-          slug: item.slug,
-          image: imageUrl,
-          imageWebP: imageUrl.replace(/\.jpg$/, ".webp"),
-          image2: imageUrl2,                                // ✅
-          imageWebP2: imageUrl2.replace(/\.jpg$/, ".webp"), // ✅
-          collectionSlug: item.collection?.slug,
-          collectionTitle: item.collection?.name,
-          discount_percent: item.discount_percent || 0      // ✅ скидка
-        }
-      })
+      // Тот же маппинг, что в каталоге: уменьшенные фото вместо оригиналов
+      // (на телефоне оригиналы весили по несколько мегабайт), пропорции фото
+      // для резерва места и остатки для бейджа «Agotado»
+      const products = mapProducts(productsData.data, lang)
 
       const parent = firstGrid.parentElement
 
@@ -236,8 +222,8 @@ export async function renderCollectionDetail() {
 
   } catch (error) {
     console.error("❌ Ошибка загрузки деталей коллекции:", error)
-  } finally {
-    // ✅ скрываем прелоадер независимо от результата (успех/ошибка)
-    window.globalPreloader?.hide()
   }
+  // Прелоадер здесь НЕ прячем: это делает main.js после того, как загрузятся
+  // баннер и фото первого экрана (waitForContentReady). Раньше он скрывался
+  // сразу после вставки HTML, и человек видел страницу без картинок
 }

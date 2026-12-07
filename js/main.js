@@ -127,7 +127,7 @@ document.addEventListener("DOMContentLoaded", async () => {
  * Ждёт загрузки первых картинок в сетке + два кадра отрисовки.
  * Возвращается досрочно по таймауту, чтобы не залипнуть навсегда.
  */
-function waitForContentReady({ imageLimit = 8, timeout = 4000 } = {}) {
+function waitForContentReady({ imageLimit = 8, timeout = 7000 } = {}) {
   return new Promise(resolve => {
     // двойной rAF = гарантия что браузер успел разложить лэйаут
     const done = () => requestAnimationFrame(() => requestAnimationFrame(resolve))

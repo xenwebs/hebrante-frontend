@@ -54,7 +54,8 @@ export function productCard(product, index = 0) {
           class="product-card__image product-card__image--main"
           alt="${product.title}"
           loading="${mainLoading}"
-          decoding="async">
+          decoding="async"${product.imageRatio ? `
+          style="aspect-ratio: ${product.imageRatio}"` : ""}>
         ${hoverImageHTML}
       </div>
 

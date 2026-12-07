@@ -8,14 +8,28 @@ const API_URL = "https://proper-gem-a18dd78c57.strapiapp.com"
 // Порядок: medium (~750px) → large (~1000px) → small → оригинал
 // Фоллбэк нужен потому, что Strapi создаёт формат только если
 // оригинал шире соответствующего брейкпоинта.
-function pickImageUrl(img) {
-  if (!img) return ""
+function pickImage(img) {
+  if (!img) return null
   const f = img.formats || {}
-  return f.medium?.url || f.large?.url || f.small?.url || img.url || ""
+  return f.medium || f.large || f.small || img
 }
 
-// 🔧 Общая функция маппинга товаров (чтобы не дублировать код)
-function mapProducts(items, lang) {
+function pickImageUrl(img) {
+  return pickImage(img)?.url || ""
+}
+
+// Пропорция картинки («ширина / высота») из данных Strapi. Карточка резервирует
+// под фото место ещё до его загрузки — иначе, пока фото грузится, его высота
+// нулевая: названия и цены слипаются в столбик, а потом страница прыгает
+function pickImageRatio(img) {
+  const picked = pickImage(img)
+  const w = picked?.width || img?.width
+  const h = picked?.height || img?.height
+  return w && h ? `${w} / ${h}` : ""
+}
+
+// 🔧 Общая функция маппинга товаров (каталог, básicos, страница коллекции)
+export function mapProducts(items, lang) {
   return items.map(item => {
     const imageUrl  = pickImageUrl(item.images?.[0])
     const imageUrl2 = pickImageUrl(item.images?.[1])   // ✅ вторая картинка для hover
@@ -27,8 +41,9 @@ function mapProducts(items, lang) {
       slug: item.slug,
       image: imageUrl,
       image2: imageUrl2,
+      imageRatio: pickImageRatio(item.images?.[0]),
       collectionSlug: item.collection?.slug,
-      collectionTitle: item.collection?.title,
+      collectionTitle: item.collection?.name,
       discount_percent: item.discount_percent || 0,     // ✅ скидка
       // ✅ остатки — нужны карточке, чтобы показать бейдж «Agotado».
       // ВАЖНО: оба поля должна отдавать Netlify-функция get-products,
