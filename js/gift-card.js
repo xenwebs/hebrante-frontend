@@ -3,6 +3,7 @@
 // Сумма: от 150.000 до 3.000.000 с шагом 50.000 — те же правила проверяет сервер.
 
 import { addToCart, makeGiftCartItem, GIFT_CARD } from "./cart.js"
+import { initMiniCart } from "./mini-cart.js"
 
 const money = new Intl.NumberFormat("es-CO")
 
@@ -11,6 +12,9 @@ function initGiftCardPage() {
   const output = document.getElementById("gift-amount-value")
   const button = document.getElementById("gift-add-to-cart")
   if (!range || !output || !button) return
+
+  // Мини-корзина, которая выезжает после «Agregar al carrito» — как на странице товара
+  initMiniCart()
 
   range.min = GIFT_CARD.min
   range.max = GIFT_CARD.max
