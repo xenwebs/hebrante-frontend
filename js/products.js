@@ -79,7 +79,7 @@ function giftCardCatalogCard(lang) {
           alt="Gift card"
           loading="lazy"
           decoding="async"
-          style="aspect-ratio: 1 / 1">
+          style="aspect-ratio: 1800 / 1984">
       </div>
       <div class="product-card__text">
         <p class="product-card__title">Gift card</p>

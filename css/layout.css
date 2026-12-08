@@ -1961,6 +1961,7 @@ select.has-error {
 }
 
 #bold-button-container {
+  margin-top: var(--space-sm);
   display: flex;
   justify-content: center;
   align-items: center;
@@ -1973,7 +1974,7 @@ select.has-error {
 
 /* Mobile: Bold НАД кнопкой подтверждения */
 @media (max-width: 768px) {
-  #bold-button-container { order: 1; }
+  #bold-button-container { order: 1; margin-top: 0; margin-bottom: var(--space-sm); }
   #submit-btn            { order: 2; }
 }
 
@@ -4402,10 +4403,10 @@ body.search-open {
     color: var(--color-black);
 }
 
-/* Картинка бонуса: файл квадратный (для каталога и корзины — как фото товаров),
+/* Картинка бонуса: файл в пропорции фото товаров 1800×1984 (каталог, корзина),
    а на странице показываем только саму карточку, без серых полей вокруг.
-   Карточка занимает 82% ширины квадрата и имеет пропорцию 1.54:1, отсюда числа:
-   121.95% = 100 / 0.82, −10.98% = −9% / 0.82, −28.51% = −(1 − 0.82/1.54)/2 / 0.82 */
+   Карточка занимает 82% ширины файла и имеет пропорцию 1.54:1, отсюда числа:
+   121.95% = 100 / 0.82, −10.98% = −9% / 0.82, −34.6% = −(30px сверху + 140px до карточки) / 600 / 0.82 */
 .gift-layout .product-layout__image {
     align-self: start;
     max-width: 27vw;
@@ -4418,7 +4419,7 @@ body.search-open {
     max-width: none;
     height: auto;
     margin-left: -10.976%;
-    margin-top: -28.51%;
+    margin-top: -34.6%;
 }
 
 /* Checkout: блоки, которые checkout.js прячет атрибутом hidden (адрес и промокод
