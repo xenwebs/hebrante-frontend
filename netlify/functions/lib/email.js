@@ -84,6 +84,10 @@ function sizeLabel(item) {
 }
 
 // ---------- HTML ----------
+// Логотип — тёмный с тонкой белой обводкой: Gmail в тёмной теме перекрашивает
+// фон письма, но не картинки, и без обводки тёмный логотип пропадал бы.
+// На белом фоне обводку не видно.
+//
 // Табличная вёрстка и инлайновые стили — так письмо одинаково выглядит
 // в Gmail, Outlook и Apple Mail. Mohave подгружается там, где клиент умеет
 // веб-шрифты (Apple Mail, iOS); остальные показывают Arial.
@@ -94,7 +98,7 @@ const FONT = "'Mohave', 'Arial Narrow', Arial, Helvetica, sans-serif"
 const row = (label, value, { strong = false, color = C.black } = {}) => `
   <tr>
     <td style="padding:6px 0;font-family:${FONT};font-size:15px;line-height:20px;color:${C.grey};text-transform:uppercase;letter-spacing:0.5px;${strong ? `color:${C.black};font-size:18px;` : ""}">${label}</td>
-    <td align="right" style="padding:6px 0;font-family:${FONT};font-size:15px;line-height:20px;color:${color};${strong ? "font-size:18px;" : ""}">${value}</td>
+    <td align="right" valign="top" style="padding:6px 0 6px 12px;font-family:${FONT};font-size:15px;line-height:20px;color:${color};white-space:nowrap;${strong ? "font-size:18px;" : ""}">${value}</td>
   </tr>`
 
 function itemsHtml(items, images) {
@@ -190,7 +194,7 @@ export function renderOrderEmail({ order, cards, images, siteUrl }) {
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
 
           <tr><td align="center" style="padding:0 0 32px;">
-            <a href="${esc(siteUrl)}"><img src="${esc(siteUrl)}/assets/image/email/logo.png" width="120" alt="HEBRANTE" style="display:block;width:120px;height:auto;border:0;"></a>
+            <a href="${esc(siteUrl)}"><img src="${esc(siteUrl)}/assets/image/email/logo.png" width="124" alt="HEBRANTE" style="display:block;width:124px;height:auto;border:0;"></a>
           </td></tr>
 
           <tr><td style="font-family:${FONT};font-size:28px;line-height:34px;color:${C.black};text-transform:uppercase;padding:0 0 12px;">
