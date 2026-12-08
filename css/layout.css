@@ -1955,29 +1955,6 @@ select.has-error {
   margin-top: 24px;
 }
 
-/* Пока Bold-кнопки нет — контейнер не должен создавать лишний gap */
-#bold-button-container:empty {
-  display: none;
-}
-
-#bold-button-container {
-  margin-top: var(--space-sm);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 100%;
-}
-
-/* Desktop: Bold под кнопкой подтверждения (как сейчас) */
-#submit-btn            { order: 1; }
-#bold-button-container { order: 2; }
-
-/* Mobile: Bold НАД кнопкой подтверждения */
-@media (max-width: 768px) {
-  #bold-button-container { order: 1; margin-top: 0; margin-bottom: var(--space-sm); }
-  #submit-btn            { order: 2; }
-}
-
 /* --------- COLLECTION --------- */
 
 .collections-grid {
@@ -4537,16 +4514,7 @@ select.form-input {
     transform: rotate(180deg);
 }
 
-/* «Pedido creado»: кнопка становится контурной — главная теперь кнопка Bold под ней */
-.checkout-btn.checkout-btn--done,
-.checkout-btn.checkout-btn--done:disabled {
-    background: transparent;
-    color: var(--color-black);
-    border: 1px solid var(--color-black);
-    opacity: 1;
-    cursor: default;
-    text-decoration: none;
-}
+
 
 @media (max-width: 768px) {
     .code-toggle__header svg {

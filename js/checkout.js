@@ -125,6 +125,9 @@ async function initCheckout() {
 
     // было: document.getElementById("checkout-form").addEventListener(...)
     form.addEventListener("submit", (e) => handleSubmit(e, cart))
+    // Любая правка формы после создания заказа — заказ создаётся заново
+    form.addEventListener("input", resetPendingPayment)
+    form.addEventListener("change", resetPendingPayment)
 
   } catch (error) {
     console.error("Checkout init error:", error)
@@ -353,6 +356,8 @@ function clearGiftCard(cart) {
 
 // Применённый код: поле заблокировано, кнопка превращается в «Quitar»
 function lockCodeInput(locked) {
+  // Код применили или сняли — итог изменился, созданный заказ уже не подходит
+  resetPendingPayment()
   const input = document.getElementById("discount-code")
   const btn = document.getElementById("apply-code-btn")
   if (input) input.disabled = locked
@@ -575,6 +580,13 @@ async function validateStock(cart) {
 async function handleSubmit(e, cart) {
   e.preventDefault()
 
+  // Заказ уже создан и кнопка стала «Pagar» — открываем оплату Bold,
+  // новый заказ не создаём
+  if (pendingPayment) {
+    openBoldCheckout()
+    return
+  }
+
   // Validate stock
   const stockValid = await validateStock(cart)
   if (!stockValid) return
@@ -606,17 +618,15 @@ async function handleSubmit(e, cart) {
       return
     }
 
-    // 2️⃣ В Bold передаём итог, посчитанный сервером
-    await processPaymentWithBold(orderRef, order.total)
+    // 2️⃣ Готовим оплату Bold на итог, посчитанный сервером
+    const checkout = await processPaymentWithBold(orderRef, order.total)
 
-    // Кнопка Bold вставлена — не оставляем «Creando pedido...» висеть вечно:
-    // человек должен понять, что заказ создан и надо нажать кнопку оплаты
-    // Кнопка сама говорит, что заказ создан, и становится контурной, а главной
-    // на экране остаётся кнопка Bold под ней. Отдельная плашка вверху формы не
-    // нужна: в длинной форме с адресом её всё равно не видно
-    submitBtn.textContent = "Pedido creado"
-    submitBtn.classList.add("checkout-btn--done")
-    watchBoldButton(submitBtn, originalText)
+    // Одна кнопка: «Confirmar pedido» превращается в «Pagar $…»,
+    // нажатие открывает оплату Bold (handleSubmit → openBoldCheckout)
+    const payLabel = `Pagar $${new Intl.NumberFormat("es-CO").format(order.total)}`
+    pendingPayment = { checkout, originalText, payLabel }
+    submitBtn.textContent = payLabel
+    submitBtn.disabled = false
 
   } catch (error) {
     console.error("Order creation error:", error)
@@ -639,51 +649,72 @@ async function handleSubmit(e, cart) {
     }
     submitBtn.disabled = false
     submitBtn.textContent = originalText
-    submitBtn.classList.remove("checkout-btn--done")
   }
 }
 
 // ==================== BOLD PAYMENT PROCESSING ====================
+//
+// Оплата открывается своей кнопкой через официальный JS API Bold
+// («integración personalizada»): new BoldCheckout({...}).open().
+// Данные те же, что раньше уходили в их готовую кнопку: orderId "ORD-<id>",
+// сумма от сервера, подпись из generate-hash, адрес возврата на
+// order-confirmation. Вебхук и проверка оплаты не меняются.
 
-// Если Bold так и не нарисовал кнопку оплаты (библиотека не загрузилась,
-// заблокирована, медленная сеть) — не оставляем человека в тупике:
-// показываем ошибку и возвращаем кнопку «Confirmar Pedido» для повторной попытки.
-// ⚠️ Проверка «отрисовалась ли кнопка» — любой дочерний элемент контейнера, кроме
-// нашего <script>. Убедись в браузере, что Bold рисует кнопку именно в контейнере.
-function watchBoldButton(submitBtn, originalText, ms = 8000) {
-  setTimeout(() => {
-    const container = document.getElementById("bold-button-container")
-    if (!container) return
+// Заказ создан, оплата подготовлена: { checkout, originalText, payLabel }
+let pendingPayment = null
 
-    const rendered = Array.from(container.children).some(el => el.tagName !== "SCRIPT")
-    if (rendered) return
-
-    console.error(`❌ Bold no mostró el botón de pago tras ${ms} ms`)
-    showError("No se pudo cargar el botón de pago. Intenta de nuevo o recarga la página.")
-    submitBtn.disabled = false
-    submitBtn.textContent = originalText
-    submitBtn.classList.remove("checkout-btn--done")
-  }, ms)
+function openBoldCheckout() {
+  if (!pendingPayment) return
+  const submitBtn = document.getElementById("submit-btn")
+  try {
+    pendingPayment.checkout.open()
+    if (submitBtn) submitBtn.textContent = "Abriendo Bold..."
+    // Если страница не ушла на Bold (например, медленная сеть) — возвращаем
+    // «Pagar», чтобы можно было нажать ещё раз
+    const { payLabel } = pendingPayment
+    setTimeout(() => {
+      if (pendingPayment && submitBtn) submitBtn.textContent = payLabel
+    }, 5000)
+  } catch (error) {
+    console.error("❌ Bold open():", error)
+    showError("No se pudo abrir el pago. Intenta de nuevo o recarga la página.")
+  }
 }
 
-async function initBold() {
+// Человек поменял данные или код после создания заказа — тот заказ уже не
+// совпадает с формой. Забываем его (неоплаченный просто останется pending)
+// и возвращаем «Confirmar pedido»: следующее нажатие создаст новый заказ.
+function resetPendingPayment() {
+  if (!pendingPayment) return
+  const submitBtn = document.getElementById("submit-btn")
+  if (submitBtn) {
+    submitBtn.textContent = pendingPayment.originalText
+    submitBtn.disabled = false
+  }
+  pendingPayment = null
+}
+
+// Библиотека Bold подключена в <head> checkout.html. Если её там нет или она
+// ещё грузится — подгружаем и ждём window.BoldCheckout (не дольше ms)
+function loadBoldCheckout(ms = 10000) {
+  if (window.BoldCheckout) return Promise.resolve(window.BoldCheckout)
   return new Promise((resolve, reject) => {
-    if (document.querySelector('script[src="https://checkout.bold.co/library/boldPaymentButton.js"]')) {
-      console.log("✅ Script de Bold ya cargado")
-      resolve()
-      return
+    const src = "https://checkout.bold.co/library/boldPaymentButton.js"
+    if (!document.querySelector(`script[src="${src}"]`)) {
+      const js = document.createElement("script")
+      js.src = src
+      document.head.appendChild(js)
     }
-    const js = document.createElement('script')
-    js.onload = () => {
-      console.log("✅ Script de Bold cargado correctamente")
-      resolve()
-    }
-    js.onerror = () => {
-      console.error("❌ Error al cargar el script de Bold")
-      reject(new Error("Bold script failed to load"))
-    }
-    js.src = 'https://checkout.bold.co/library/boldPaymentButton.js'
-    document.head.appendChild(js)
+    const started = Date.now()
+    const timer = setInterval(() => {
+      if (window.BoldCheckout) {
+        clearInterval(timer)
+        resolve(window.BoldCheckout)
+      } else if (Date.now() - started > ms) {
+        clearInterval(timer)
+        reject(new Error("BoldCheckout no disponible"))
+      }
+    }, 100)
   })
 }
 
@@ -735,25 +766,22 @@ async function processPaymentWithBold(orderId, total) {
       description: `Pedido #${orderId}`
     }
 
-    console.log("✅ Configuración del botón:", buttonConfig)
+    console.log("✅ Configuración del pago:", buttonConfig)
 
-    const container = document.getElementById("bold-button-container")
-    container.innerHTML = ""
+    // Те же поля, что раньше были data-атрибутами кнопки; все значения — строки
+    const BoldCheckout = await loadBoldCheckout()
+    const checkout = new BoldCheckout({
+      orderId: String(buttonConfig.orderId),
+      currency: String(buttonConfig.currency),
+      amount: String(buttonConfig.amount),
+      apiKey: String(buttonConfig.apiKey),
+      integritySignature: String(buttonConfig.integritySignature),
+      description: String(buttonConfig.description),
+      redirectionUrl: String(buttonConfig.redirectionUrl)
+    })
 
-    const boldElement = document.createElement("script")
-    boldElement.setAttribute("data-bold-button", "dark-M")
-    boldElement.setAttribute("data-api-key", buttonConfig.apiKey)
-    boldElement.setAttribute("data-order-id", buttonConfig.orderId)
-    boldElement.setAttribute("data-amount", buttonConfig.amount)
-    boldElement.setAttribute("data-currency", buttonConfig.currency)
-    boldElement.setAttribute("data-integrity-signature", buttonConfig.integritySignature)
-    boldElement.setAttribute("data-redirection-url", buttonConfig.redirectionUrl)
-    boldElement.setAttribute("data-description", buttonConfig.description)
-
-    container.appendChild(boldElement)
-    window.dispatchEvent(new Event("load"))
-
-    console.log("✅ Elemento de Bold insertado")
+    console.log("✅ Pago Bold listo")
+    return checkout
 
   } catch (error) {
     console.error("❌ Error en processPaymentWithBold:", error)
