@@ -72,7 +72,7 @@ function giftCardCatalogCard(lang) {
       </div>
       <div class="product-card__text">
         <p class="product-card__title">Gift card</p>
-        <p class="product-card__price">${from} $150.000</p>
+        <p class="product-card__price">${from}&nbsp;&nbsp;$150.000</p>
       </div>
     </a>
   `
