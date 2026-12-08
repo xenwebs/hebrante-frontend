@@ -227,63 +227,39 @@
                         <!-- STEP 3: Shipping Method -->
                         <input type="hidden" name="shipping" value="standard">
 
-                        <!-- STEP 3.5: Promo Code (в заказе только из бонусов скрывается) -->
-                        <fieldset class="form-section" id="promo-section">
-                            <legend class="h3 form-section__title">Código promocional (opcional)</legend>
-                            
-                            <div class="promo-code-container">
-                                <div class="line">
-                                    <div class="form-group">
-                                        <label for="promo-code" class="form-label">Ingresa tu código</label>
-                                        <input 
-                                            type="text" 
-                                            id="promo-code" 
-                                            name="promo-code"
-                                            class="form-input"
-                                            placeholder="Ej: SUMMER2024"
-                                            autocomplete="off"
-                                        />
-                                        <span class="form-error" id="promo-code-error"></span>
-                                        <span class="promo-success" id="promo-code-success"></span>
+                        <!-- STEP 3.5: Код — одно поле и для промокода, и для бонуса.
+                             Свёрнуто в вопрос; checkout.js сам понимает, что за код.
+                             В заказе только из бонусов блок скрыт (на бонусы коды не действуют) -->
+                        <div class="form-section code-toggle" id="code-section">
+                            <button type="button" class="code-toggle__header" id="code-toggle" aria-expanded="false" aria-controls="code-panel">
+                                <span id="code-toggle-text">¿Tienes un código de descuento o bono de regalo?</span>
+                                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M6 9L12 15L18 9" stroke="#1E110D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            </button>
+                            <div class="code-toggle__panel" id="code-panel" hidden>
+                                <div class="promo-code-container">
+                                    <div class="line">
+                                        <div class="form-group">
+                                            <label for="discount-code" class="form-label" id="discount-code-label">Código</label>
+                                            <input
+                                                type="text"
+                                                id="discount-code"
+                                                name="discount-code"
+                                                class="form-input"
+                                                placeholder="Código o bono"
+                                                autocomplete="off"
+                                                autocapitalize="characters"
+                                                spellcheck="false"
+                                            />
+                                            <span class="form-error" id="discount-code-error"></span>
+                                            <span class="promo-success" id="discount-code-success"></span>
+                                        </div>
+                                        <button type="button" id="apply-code-btn" class="promo-btn">
+                                            Aplicar
+                                        </button>
                                     </div>
-                                    <button type="button" id="apply-promo-btn" class="promo-btn">
-                                        Aplicar
-                                    </button>
-                                </div>
-
-                                <div id="discount-info" class="discount-info" style="display: none;">
-                                    <div class="discount-badge">
-                                        <span id="discount-percent">0%</span> descuento
-                                    </div>
-                                </div>
-                            </div>
-                        </fieldset>
-                        <!-- STEP 3.6: Gift card (бонус). Скрывается, если в корзине есть бонусы -->
-                        <fieldset class="form-section" id="gift-card-section">
-                            <legend class="h3 form-section__title">Bono de regalo (opcional)</legend>
-                            <div class="promo-code-container">
-                                <div class="line">
-                                    <div class="form-group">
-                                        <label for="gift-card-code" class="form-label">Código del bono</label>
-                                        <input
-                                            type="text"
-                                            id="gift-card-code"
-                                            name="gift-card-code"
-                                            class="form-input"
-                                            placeholder="HB-XXXX-XXXX"
-                                            autocomplete="off"
-                                            autocapitalize="characters"
-                                            spellcheck="false"
-                                        />
-                                        <span class="form-error" id="gift-card-code-error"></span>
-                                        <span class="promo-success" id="gift-card-code-success"></span>
-                                    </div>
-                                    <button type="button" id="apply-gift-card-btn" class="promo-btn">
-                                        Aplicar
-                                    </button>
                                 </div>
                             </div>
-                        </fieldset>
+                        </div>
                     </form>
                      <!-- STEP 4: Submit + Bold -->
                     <div class="checkout-actions">

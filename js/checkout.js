@@ -239,135 +239,127 @@ function setupFormListeners(cart) {
     })
   })
 
-  // ==================== GIFT CARD LISTENERS ====================
-  const giftInput = document.getElementById("gift-card-code")
-  const applyGiftBtn = document.getElementById("apply-gift-card-btn")
-  const applyGift = async (e) => {
+  // ==================== КОД: ПРОМОКОД ИЛИ БОНУС ====================
+  const codeToggle = document.getElementById("code-toggle")
+  const codePanel = document.getElementById("code-panel")
+  const codeInput = document.getElementById("discount-code")
+  const applyCodeBtn = document.getElementById("apply-code-btn")
+
+  if (codeToggle && codePanel) {
+    codeToggle.addEventListener("click", () => {
+      const open = codePanel.hidden
+      codePanel.hidden = !open
+      codeToggle.setAttribute("aria-expanded", String(open))
+      codeToggle.closest(".code-toggle")?.classList.toggle("active", open)
+      if (open) codeInput?.focus()
+    })
+  }
+
+  const applyCode = async (e) => {
     e.preventDefault()
-    if (appliedGiftCard) return clearGiftCard(cart)   // кнопка в режиме «Quitar»
-    const code = giftInput.value.trim().toUpperCase()
-    if (!code) return showGiftError("Ingresa el código del bono")
-    await validateAndApplyGiftCard(code, cart)
+    if (appliedPromoCode) return clearPromoCode(cart)   // кнопка в режиме «Quitar»
+    if (appliedGiftCard) return clearGiftCard(cart)
+    const code = codeInput.value.trim().toUpperCase()
+    if (!code) return showCodeError("Ingresa un código")
+    await applyDiscountCode(code, cart)
   }
-  if (applyGiftBtn) applyGiftBtn.addEventListener("click", applyGift)
-  if (giftInput) giftInput.addEventListener("keypress", (e) => { if (e.key === "Enter") applyGift(e) })
-
-  // ==================== PROMO CODE LISTENERS ====================
-  const promoInput = document.getElementById("promo-code")
-  const applyPromoBtn = document.getElementById("apply-promo-btn")
-
-  if (applyPromoBtn) {
-    applyPromoBtn.addEventListener("click", async (e) => {
-      e.preventDefault()
-      const code = promoInput.value.trim().toUpperCase()
-      
-      if (!code) {
-        showPromoError("Ingresa un código de promoción")
-        return
-      }
-
-      await validateAndApplyPromo(code, cart)
-    })
-  }
-
-  // Allow Enter key in promo input
-  if (promoInput) {
-    promoInput.addEventListener("keypress", async (e) => {
-      if (e.key === "Enter") {
-        e.preventDefault()
-        const code = promoInput.value.trim().toUpperCase()
-        
-        if (!code) {
-          showPromoError("Ingresa un código de promoción")
-          return
-        }
-
-        await validateAndApplyPromo(code, cart)
-      }
-    })
-  }
+  if (applyCodeBtn) applyCodeBtn.addEventListener("click", applyCode)
+  if (codeInput) codeInput.addEventListener("keypress", (e) => { if (e.key === "Enter") applyCode(e) })
 }
 
 // ==================== PROMO CODE FUNCTIONS ====================
 
-async function validateAndApplyPromo(code, cart) {
+// ==================== КОД: ПРОМОКОД ИЛИ БОНУС ====================
+//
+// Одно поле для двух видов кодов (как «Discount code or gift card» в Shopify).
+// Сначала проверяем, не бонус ли это (validate-gift-card), если нет — промокод
+// (validate-promo). Промокод и бонус в одном заказе всё равно не совмещаются,
+// поэтому одного поля достаточно. Если в корзине есть бонусы, бонусом платить
+// нельзя — тогда поле принимает только промокоды.
+
+async function applyDiscountCode(code, cart) {
+  clearCodeMessages()
+  const btn = document.getElementById("apply-code-btn")
+  if (btn) btn.disabled = true
+
   try {
-    // Очистить старые ошибки перед новой попыткой
-    clearPromoError()
-    
-    console.log(`🔍 Validando código de promoción: ${code}`)
-    
-    // Вся проверка (активен ли код, даты, лимит использований, минимальная
-    // сумма, применимые товары) идёт на сервере — Netlify-функция validate-promo.
-    // Браузер больше не ходит в Strapi за промокодами напрямую.
-    const response = await fetchWithTimeout(`/.netlify/functions/validate-promo`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        code,
-        cart: cart.map(item => ({ id: item.id, price: item.price, quantity: item.quantity }))
-      })
-    }, 10000)
-
-    if (!response.ok) {
-      throw new Error(`validate-promo HTTP ${response.status}`)
+    if (!cart.some(isGiftItem)) {
+      const gift = await postJSON("/.netlify/functions/validate-gift-card", { code })
+      if (gift.valid) return applyGiftCard(gift, cart)
+      // Код похож на бонус, но с ним что-то не так — говорим об этом, а не «промокод не найден»
+      if (gift.error && gift.error !== "invalid") return showCodeError(giftErrorMessage(gift.error))
     }
 
-    const result = await response.json()
-    console.log("📋 Respuesta de validate-promo:", result)
-
-    if (!result.valid) {
-      showPromoError(promoErrorMessage(result))
-      return
-    }
-
-    // null → промокод действует на всю корзину; иначе список slug'ов товаров
-    // (в корзине item.id на самом деле содержит slug, не числовой id Strapi)
-    const applicableIds = Array.isArray(result.applicableIds) && result.applicableIds.length > 0
-      ? result.applicableIds
-      : null
-
-    // ✅ Aplicar descuento
-    appliedPromoCode = result.code || code
-    discountPercent = result.discountPercent || 0
-    promoApplicableProductIds = applicableIds
-
-    console.log(`✅ Promoción aplicada: ${code} (${discountPercent}% descuento)`, applicableIds ? `→ solo productos: ${applicableIds.join(", ")}` : "→ todo el carrito")
-
-    // Mostrar éxito
-    showPromoSuccess(`¡Código aplicado! ${discountPercent}% descuento`)
-    
-    // Mostrar badge de descuento
-    const discountInfo = document.getElementById("discount-info")
-    if (discountInfo) {
-      discountInfo.style.display = "block"
-      const discountPercentEl = document.getElementById("discount-percent")
-      if (discountPercentEl) {
-        discountPercentEl.textContent = `${discountPercent}%`
-      }
-    }
-
-    // Actualizar totales
-    updateTotals(cart)
-
-    // Deshabilitar botón de aplicar y input
-    const promoInput = document.getElementById("promo-code")
-    const applyBtn = document.getElementById("apply-promo-btn")
-    
-    if (promoInput) promoInput.disabled = true
-    if (applyBtn) applyBtn.disabled = true
-
-    // Промокод и бонус в одном заказе не совмещаются
-    setGiftCardBlocked(true)
-
+    const promo = await postJSON("/.netlify/functions/validate-promo", {
+      code,
+      cart: cart.map(item => ({ id: item.id, type: item.type, price: item.price, quantity: item.quantity }))
+    })
+    if (!promo.valid) return showCodeError(promo.error === "invalid" ? "Código no válido" : promoErrorMessage(promo))
+    applyPromo(promo, code, cart)
   } catch (error) {
-    console.error("❌ Error validando promoción:", error)
-    showPromoError("Error al validar el código. Intenta de nuevo.")
-    return
+    console.error("❌ Error validando código:", error)
+    showCodeError("No se pudo validar el código. Intenta de nuevo.")
+  } finally {
+    if (btn) btn.disabled = false
   }
 }
 
-// Тексты ошибок по коду от сервера (validate-promo / generate-hash)
+async function postJSON(url, body) {
+  const response = await fetchWithTimeout(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  }, 10000)
+  if (!response.ok) throw new Error(`${url} HTTP ${response.status}`)
+  return response.json()
+}
+
+function applyPromo(result, code, cart) {
+  // null → промокод действует на всю корзину; иначе список slug'ов товаров
+  appliedPromoCode = result.code || code
+  discountPercent = result.discountPercent || 0
+  promoApplicableProductIds = Array.isArray(result.applicableIds) && result.applicableIds.length > 0
+    ? result.applicableIds
+    : null
+
+  showCodeSuccess(`¡Código aplicado! ${discountPercent}% descuento`)
+  lockCodeInput(true)
+  updateTotals(cart)
+}
+
+function applyGiftCard(result, cart) {
+  appliedGiftCard = { code: result.code, balance: result.balance }
+  const formatter = new Intl.NumberFormat("es-CO")
+  showCodeSuccess(`Bono aplicado. Saldo disponible: $${formatter.format(result.balance)}`)
+  lockCodeInput(true)
+  updateTotals(cart)
+}
+
+function clearPromoCode(cart) {
+  appliedPromoCode = null
+  discountPercent = 0
+  promoApplicableProductIds = null
+  lockCodeInput(false)
+  clearCodeMessages()
+  updateTotals(cart)
+}
+
+function clearGiftCard(cart) {
+  appliedGiftCard = null
+  lockCodeInput(false)
+  clearCodeMessages()
+  updateTotals(cart)
+}
+
+// Применённый код: поле заблокировано, кнопка превращается в «Quitar»
+function lockCodeInput(locked) {
+  const input = document.getElementById("discount-code")
+  const btn = document.getElementById("apply-code-btn")
+  if (input) input.disabled = locked
+  if (btn) btn.textContent = locked ? "Quitar" : "Aplicar"
+}
+
+// Тексты ошибок промокода по коду от сервера (validate-promo / generate-hash)
 function promoErrorMessage(result) {
   switch (result.error) {
     case "invalid":
@@ -391,80 +383,50 @@ function promoErrorMessage(result) {
   }
 }
 
-function clearPromoCode(cart) {
-  appliedPromoCode = null
-  discountPercent = 0
-  promoApplicableProductIds = null
-
-  const discountInfo = document.getElementById("discount-info")
-  if (discountInfo) {
-    discountInfo.style.display = "none"
-  }
-
-  const promoInput = document.getElementById("promo-code")
-  const applyBtn = document.getElementById("apply-promo-btn")
-  
-  if (promoInput) {
-    promoInput.disabled = false
-    // НЕ очищай поле при ошибке! Пусть пользователь сам исправит
-    // promoInput.value = ""  // ← закомментируй эту строку
-  }
-  if (applyBtn) applyBtn.disabled = false
-
-  setGiftCardBlocked(false)
-  clearPromoError()
-  updateTotals(cart)
-}
-
-function showPromoError(message) {
-  const errorEl = document.getElementById("promo-code-error")
-  const successEl = document.getElementById("promo-code-success")
-  
-  if (errorEl) {
-    errorEl.textContent = message
-    errorEl.classList.add("show")  // ← просто добавляем класс
-  }
-  
-  if (successEl) {
-    successEl.textContent = ""
+function giftErrorMessage(error) {
+  switch (error) {
+    case "invalid": return "Código de bono no válido"
+    case "inactive": return "Este bono no está activo"
+    case "expired": return "Este bono ha vencido"
+    case "empty": return "Este bono ya no tiene saldo disponible"
+    case "with_promo": return "El bono no se puede combinar con un código promocional"
+    case "for_gift_card": return "No es posible pagar bonos de regalo con otro bono"
+    default: return "No se pudo validar el bono"
   }
 }
 
-function showPromoSuccess(message) {
-  const errorEl = document.getElementById("promo-code-error")
-  const successEl = document.getElementById("promo-code-success")
-  
-  if (errorEl) {
-    errorEl.textContent = ""
-    errorEl.classList.remove("show")  // ← удаляем класс
-  }
-  
-  if (successEl) {
-    successEl.textContent = message
-  }
+// Ошибка видна только с классом error-active (общий стиль .form-error)
+function showCodeError(message) {
+  const errorEl = document.getElementById("discount-code-error")
+  const successEl = document.getElementById("discount-code-success")
+  if (errorEl) { errorEl.textContent = message; errorEl.classList.add("error-active") }
+  if (successEl) successEl.textContent = ""
 }
 
-function clearPromoError() {
-  const errorEl = document.getElementById("promo-code-error")
-  const successEl = document.getElementById("promo-code-success")
-  
-  if (errorEl) {
-    errorEl.textContent = ""
-    errorEl.classList.remove("show")  // ← удаляем класс
-  }
-  if (successEl) {
-    successEl.textContent = ""
-  }
+function showCodeSuccess(message) {
+  const errorEl = document.getElementById("discount-code-error")
+  const successEl = document.getElementById("discount-code-success")
+  if (errorEl) { errorEl.textContent = ""; errorEl.classList.remove("error-active") }
+  if (successEl) successEl.textContent = message
+}
+
+function clearCodeMessages() {
+  showCodeSuccess("")
 }
 
 // ==================== GIFT CARD (BONO) ====================
 
 // Корзина только из бонусов: адрес не нужен — прячем блок адреса, а имя
 // и фамилию переносим в «Información de contacto» (они нужны для письма).
-// Если в корзине есть бонусы — оплатить бонусом нельзя (бонус за бонус).
+// Коды в таком заказе не нужны: промокод на бонусы не действует, а бонусом
+// нельзя оплатить бонус. Если бонусы есть вместе с товарами — поле только для промокода.
 function setupGiftCardMode(cart) {
-  const giftSection = document.getElementById("gift-card-section")
-  if (giftSection && cart.some(isGiftItem)) giftSection.hidden = true
+  if (cart.some(isGiftItem)) {
+    const toggleText = document.getElementById("code-toggle-text")
+    const input = document.getElementById("discount-code")
+    if (toggleText) toggleText.textContent = "¿Tienes un código de descuento?"
+    if (input) input.placeholder = "Código de descuento"
+  }
 
   if (!giftOnlyCart) return
 
@@ -478,112 +440,11 @@ function setupGiftCardMode(cart) {
     shippingSection.querySelectorAll("[required]").forEach(el => { el.required = false })
   }
 
-  // Промокод на бонусы не действует — в заказе только из бонусов его не показываем
-  const promoSection = document.getElementById("promo-section")
-  if (promoSection) promoSection.hidden = true
+  const codeSection = document.getElementById("code-section")
+  if (codeSection) codeSection.hidden = true
 
   const shippingRow = document.getElementById("shipping-row")
   if (shippingRow) shippingRow.hidden = true
-}
-
-async function validateAndApplyGiftCard(code, cart) {
-  clearGiftMessages()
-  try {
-    const response = await fetchWithTimeout(`/.netlify/functions/validate-gift-card`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ code })
-    }, 10000)
-    if (!response.ok) throw new Error(`validate-gift-card HTTP ${response.status}`)
-
-    const result = await response.json()
-    if (!result.valid) return showGiftError(giftErrorMessage(result.error))
-
-    appliedGiftCard = { code: result.code, balance: result.balance }
-
-    const formatter = new Intl.NumberFormat("es-CO")
-    showGiftSuccess(`Bono aplicado. Saldo disponible: $${formatter.format(result.balance)}`)
-
-    const input = document.getElementById("gift-card-code")
-    const btn = document.getElementById("apply-gift-card-btn")
-    if (input) input.disabled = true
-    if (btn) btn.textContent = "Quitar"
-
-    // Промокод и бонус в одном заказе не совмещаются
-    setPromoBlocked(true)
-    updateTotals(cart)
-  } catch (error) {
-    console.error("❌ Error validando bono:", error)
-    showGiftError("Error al validar el bono. Intenta de nuevo.")
-  }
-}
-
-function clearGiftCard(cart) {
-  appliedGiftCard = null
-  const input = document.getElementById("gift-card-code")
-  const btn = document.getElementById("apply-gift-card-btn")
-  if (input) input.disabled = false
-  if (btn) btn.textContent = "Aplicar"
-  clearGiftMessages()
-  setPromoBlocked(false)
-  updateTotals(cart)
-}
-
-function giftErrorMessage(error) {
-  switch (error) {
-    case "invalid": return "Código de bono no válido"
-    case "inactive": return "Este bono no está activo"
-    case "expired": return "Este bono ha vencido"
-    case "empty": return "Este bono ya no tiene saldo disponible"
-    case "with_promo": return "El bono no se puede combinar con un código promocional"
-    case "for_gift_card": return "No es posible pagar bonos de regalo con otro bono"
-    default: return "No se pudo validar el bono"
-  }
-}
-
-function showGiftError(message) {
-  const errorEl = document.getElementById("gift-card-code-error")
-  const successEl = document.getElementById("gift-card-code-success")
-  if (errorEl) { errorEl.textContent = message; errorEl.classList.add("show") }
-  if (successEl) successEl.textContent = ""
-}
-
-function showGiftSuccess(message) {
-  const errorEl = document.getElementById("gift-card-code-error")
-  const successEl = document.getElementById("gift-card-code-success")
-  if (errorEl) { errorEl.textContent = ""; errorEl.classList.remove("show") }
-  if (successEl) { successEl.textContent = message; successEl.classList.remove("is-note") }
-}
-
-function clearGiftMessages() {
-  showGiftSuccess("")
-}
-
-// Пока применён промокод, поле бонуса недоступно — и наоборот
-function setGiftCardBlocked(blocked) {
-  const input = document.getElementById("gift-card-code")
-  const btn = document.getElementById("apply-gift-card-btn")
-  if (!input || !btn || appliedGiftCard) return
-  input.disabled = blocked
-  btn.disabled = blocked
-  const noteEl = document.getElementById("gift-card-code-success")
-  if (noteEl) {
-    noteEl.textContent = blocked ? "No se puede combinar con un código promocional" : ""
-    noteEl.classList.toggle("is-note", blocked)
-  }
-}
-
-function setPromoBlocked(blocked) {
-  const input = document.getElementById("promo-code")
-  const btn = document.getElementById("apply-promo-btn")
-  if (!input || !btn || appliedPromoCode) return
-  input.disabled = blocked
-  btn.disabled = blocked
-  const successEl = document.getElementById("promo-code-success")
-  if (successEl) {
-    successEl.textContent = blocked ? "No se puede combinar con un bono de regalo" : ""
-    successEl.classList.toggle("is-note", blocked)
-  }
 }
 
 function validateForm() {
@@ -750,8 +611,11 @@ async function handleSubmit(e, cart) {
 
     // Кнопка Bold вставлена — не оставляем «Creando pedido...» висеть вечно:
     // человек должен понять, что заказ создан и надо нажать кнопку оплаты
+    // Кнопка сама говорит, что заказ создан, и становится контурной, а главной
+    // на экране остаётся кнопка Bold под ней. Отдельная плашка вверху формы не
+    // нужна: в длинной форме с адресом её всё равно не видно
     submitBtn.textContent = "Pedido creado"
-    showSuccess("Pedido creado. Presiona el botón de pago para continuar con Bold.")
+    submitBtn.classList.add("checkout-btn--done")
     watchBoldButton(submitBtn, originalText)
 
   } catch (error) {
@@ -775,6 +639,7 @@ async function handleSubmit(e, cart) {
     }
     submitBtn.disabled = false
     submitBtn.textContent = originalText
+    submitBtn.classList.remove("checkout-btn--done")
   }
 }
 
@@ -797,6 +662,7 @@ function watchBoldButton(submitBtn, originalText, ms = 8000) {
     showError("No se pudo cargar el botón de pago. Intenta de nuevo o recarga la página.")
     submitBtn.disabled = false
     submitBtn.textContent = originalText
+    submitBtn.classList.remove("checkout-btn--done")
   }, ms)
 }
 

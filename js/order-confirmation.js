@@ -157,6 +157,10 @@ function renderState() {
   } else {
     renderError(lastState.messageKey, lastState.orderId)
   }
+
+  // Заказ (или сообщение об ошибке) на экране — убираем прелоадер.
+  // При повторных вызовах (смена языка) hide() просто ничего не делает
+  window.globalPreloader?.hide(150)
 }
 
 function renderOrder(order, orderId) {

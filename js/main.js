@@ -110,7 +110,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     'history.html',
     'workshop.html',
     // текст политики приходит из Strapi — прячет прелоадер shipping-policy.js
-    'shipping_policy.html'
+    'shipping_policy.html',
+    // заказ приходит из Strapi — прячет прелоадер order-confirmation.js
+    'order-confirmation.html'
   ].some(page => path.includes(page))
 
   if (!managesOwnPreloader) {

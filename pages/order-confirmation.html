@@ -33,6 +33,7 @@
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Mohave:ital,wght@0,300..700;1,300..700&display=swap" rel="stylesheet">
+        <link rel="stylesheet" href="/css/preloader.css">
         <link rel="stylesheet" href="/css/main.css">
         <link rel="stylesheet" href="/css/layout.css">
         <link rel="stylesheet" href="/css/components.css">
@@ -48,6 +49,9 @@
         height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         <!-- End Google Tag Manager (noscript) -->
 
+        <div id="global-preloader" class="global-preloader global-preloader--modern" aria-hidden="true">
+            <!-- логотип с анимацией вставляет /js/preloader.js -->
+        </div>
         <div id="header"></div>
 
         <main>
@@ -55,15 +59,14 @@
                 <!-- Сюда order-confirmation.js рендерит состояние:
                      loading → success | error -->
                 <div id="order-confirmation" class="confirmation">
-                    <div class="confirmation__skeleton">
-                        <p class="t2 confirmation__label" data-i18n="oc_loading">Cargando tu pedido…</p>
-                    </div>
+                    <!-- пока заказ загружается — на экране общий прелоадер сайта -->
                 </div>
             </div>
         </main>
 
         <div id="footer"></div>
 
+        <script src="/js/preloader.js"></script>
         <script type="module" src="/js/main.js"></script>
         <script type="module" src="/js/order-confirmation.js"></script>
     </body>

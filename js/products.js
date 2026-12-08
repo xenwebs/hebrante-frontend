@@ -1,6 +1,7 @@
 import { productCard } from "../components/product-card.js"
 import { getLanguage } from "./lang.js"
 import { mountCatalogSearch } from "./search.js"
+import { isSoldOutForCard } from "./stock.js"
 
 const API_URL = "https://proper-gem-a18dd78c57.strapiapp.com"
 
@@ -28,9 +29,19 @@ function pickImageRatio(img) {
   return w && h ? `${w} / ${h}` : ""
 }
 
-// 🔧 Общая функция маппинга товаров (каталог, básicos, страница коллекции)
+// Сначала товары в наличии, потом распроданные. Внутри каждой группы порядок
+// не меняется (ручная сортировка catalog_order / banner_order сохраняется)
+function availableFirst(products) {
+  const available = []
+  const soldOut = []
+  for (const p of products) (isSoldOutForCard(p) ? soldOut : available).push(p)
+  return [...available, ...soldOut]
+}
+
+// 🔧 Общая функция маппинга товаров (каталог, básicos, страница коллекции).
+// Распроданные товары всегда идут в конце
 export function mapProducts(items, lang) {
-  return items.map(item => {
+  return availableFirst(items.map(item => {
     const imageUrl  = pickImageUrl(item.images?.[0])
     const imageUrl2 = pickImageUrl(item.images?.[1])   // ✅ вторая картинка для hover
 
@@ -51,7 +62,7 @@ export function mapProducts(items, lang) {
       stock_by_size: item.stock_by_size,
       onesize: item.onesize || false
     }
-  })
+  }))
 }
 
 // Карточка бонуса в конце «Todo»: та же разметка, что у товара (product-card),
@@ -111,8 +122,11 @@ export async function renderAllProducts(){
 
     // index попадает в productCard вторым аргументом —
     // первые карточки рендерятся с loading="eager"
-    // Последняя карточка каталога — бонус (gift card)
-    grid.innerHTML = products.map((p, i) => productCard(p, i)).join("") + giftCardCatalogCard(lang)
+    // Бонус (gift card) — сразу после товаров в наличии, перед распроданными
+    const cards = products.map((p, i) => productCard(p, i))
+    const firstSoldOut = products.findIndex(p => isSoldOutForCard(p))
+    cards.splice(firstSoldOut === -1 ? cards.length : firstSoldOut, 0, giftCardCatalogCard(lang))
+    grid.innerHTML = cards.join("")
 
     console.log(`✅ Все продукты рендерены: ${products.length}`)
 

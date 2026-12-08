@@ -4454,3 +4454,101 @@ body.search-open {
         --track: 1.5vw;
     }
 }
+
+/* =====================================================================
+   ПОЛЯ ВВОДА: шрифт сайта во всех формах
+   ===================================================================== */
+
+input,
+select,
+textarea {
+    font-family: var(--font-main);
+    font-weight: var(--text-light);
+    color: var(--color-black);
+}
+
+.form-input {
+    font-size: var(--text-md);
+}
+
+/* Код (промокод / бонус) — всегда заглавными, как он и записан */
+#discount-code {
+    text-transform: uppercase;
+}
+
+/* Выпадающий список «Departamento» — как остальные поля, а не системный */
+select.form-input {
+    -webkit-appearance: none;
+    appearance: none;
+    /* border-box: размер как у текстовых полей рядом, несмотря на широкий правый отступ под стрелку */
+    box-sizing: border-box;
+    width: 100%;
+    height: calc(var(--height-md) + var(--space-xs) * 2 + 2px);
+    padding: var(--space-xs);
+    padding-right: calc(var(--space-xs) * 2 + var(--space-sm));
+    background: #FFFFFF url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'><path d='M6 9l6 6 6-6' stroke='%2321271B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>") no-repeat right var(--space-xs) center / var(--space-sm);
+    cursor: pointer;
+}
+
+@media (max-width: 768px) {
+    /* На iPhone поле с текстом мельче 16px при фокусе увеличивает всю страницу.
+       .form-group input — потому что старое правило с тем же селектором задаёт размер */
+    .form-input,
+    .form-group input,
+    .form-group select {
+        font-size: max(16px, var(--text-md));
+    }
+
+    /* на мобильном текстовые поля шире колонки на отступы и рамку — выравниваем список по ним */
+    select.form-input {
+        width: calc(100% + var(--space-xs) * 2 + 2px);
+    }
+}
+
+/* =====================================================================
+   CHECKOUT: код (промокод или бонус) — свёрнут в вопрос
+   ===================================================================== */
+
+.code-toggle__header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    padding: 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    font-family: var(--font-main);
+    font-size: var(--text-lg);
+    font-weight: var(--text-light);
+    text-transform: var(--text-uppercase);
+    line-height: var(--line-height);
+    color: var(--color-black);
+}
+
+.code-toggle__header svg {
+    width: var(--space-sm);
+    flex-shrink: 0;
+    transition: transform 0.3s ease;
+}
+
+.code-toggle.active .code-toggle__header svg {
+    transform: rotate(180deg);
+}
+
+/* «Pedido creado»: кнопка становится контурной — главная теперь кнопка Bold под ней */
+.checkout-btn.checkout-btn--done,
+.checkout-btn.checkout-btn--done:disabled {
+    background: transparent;
+    color: var(--color-black);
+    border: 1px solid var(--color-black);
+    opacity: 1;
+    cursor: default;
+    text-decoration: none;
+}
+
+@media (max-width: 768px) {
+    .code-toggle__header svg {
+        width: 4vw;
+    }
+}
