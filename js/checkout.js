@@ -108,7 +108,7 @@ async function initCheckout() {
 
     if (!cart || cart.length === 0) {
       console.warn("Carrito vacío, redirigiendo...")
-      window.location.href = "/cart.html"
+      window.location.href = "/pages/cart.html"
       return
     }
 

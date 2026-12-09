@@ -4,6 +4,14 @@ import {
   increaseQuantity,
   decreaseQuantity
 } from "./cart.js"
+import { getTranslation } from "./lang.js"
+
+// Текст с переводом, если переводы уже загружены; иначе испанский по умолчанию
+// (initLanguage потом сам переведёт элементы с data-i18n)
+function tr(key, fallback) {
+  const value = getTranslation(key)
+  return value && value !== key ? value : fallback
+}
 
 // Нижний бар с суммой фиксирован внизу экрана. Когда до футера доскроллили,
 // бар поднимается ровно настолько, насколько футер заехал в экран, — то есть
@@ -41,6 +49,19 @@ document.addEventListener("DOMContentLoaded", () => {
   const cart = getCart()
 
   if (!container) return
+
+  // Пустая корзина: текст и кнопка в каталог, нижний бар с суммой
+  // и «Continuar» не показываем — оформлять нечего
+  if (cart.length === 0) {
+    document.querySelector(".cart-bar")?.setAttribute("hidden", "")
+    container.classList.add("cart-items--empty")
+    container.innerHTML = `
+      <div class="cart-empty">
+        <p class="t2" data-i18n="cart_empty">${tr("cart_empty", "Todavía no has agregado nada a tu carrito")}</p>
+        <a href="/pages/all.html" class="page-btn" data-i18n="cart_empty_cta">${tr("cart_empty_cta", "Ver catálogo")}</a>
+      </div>`
+    return
+  }
 
   container.innerHTML = cart.map(item => `
     <div class="cart-item">

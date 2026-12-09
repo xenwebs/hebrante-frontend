@@ -4521,3 +4521,103 @@ select.form-input {
         width: 4vw;
     }
 }
+
+
+/* ==========================================================
+   Корзина: пустое состояние (js/cart-page.js)
+   ========================================================== */
+.cart-bar[hidden] {
+    display: none !important;
+}
+
+.cart-items.cart-items--empty {
+    justify-content: flex-start;
+}
+
+.cart-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--height-sm);
+}
+
+
+/* ==========================================================
+   Checkout: поля чуть просторнее по горизонтали
+   ========================================================== */
+.form-group input,
+.form-group select {
+    padding-left: var(--space-sm);
+    padding-right: var(--space-sm);
+}
+
+select.form-input {
+    padding-left: var(--space-sm);
+    padding-right: calc(var(--space-sm) * 2 + var(--space-sm));
+    background-position: right var(--space-sm) center;
+}
+
+@media (max-width: 768px) {
+    /* поля шире колонки на отступы и рамку — выравниваем список по ним */
+    select.form-input {
+        width: calc(100% + var(--space-sm) * 2 + 2px);
+    }
+}
+
+/* ==========================================================
+   Кнопка-ссылка на простых страницах (пустая корзина, 404):
+   те же высота и шрифт, что у «Añadir al carrito» и кнопок мини-корзины
+   ========================================================== */
+.page-btn {
+    font-family: var(--font-main);
+    font-size: var(--text-md);
+    font-weight: var(--text-light);
+    text-transform: var(--text-uppercase);
+    line-height: var(--line-height);
+    color: var(--color-white);
+    text-decoration: none;
+
+    box-sizing: border-box;
+    width: 11vw;
+    height: var(--height-md);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    background: var(--color-black);
+    border: var(--border-black);
+    border-radius: var(--radius-lg);
+}
+
+.page-btn--outline {
+    background: none;
+    color: var(--color-black);
+}
+
+/* ==========================================================
+   Страница 404 (/404.html)
+   ========================================================== */
+.not-found {
+    min-height: 70vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: var(--height-sm);
+}
+
+.not-found__code {
+    color: var(--color-price-old);
+}
+
+.not-found__actions {
+    display: flex;
+    gap: var(--space-sm);
+    margin-top: var(--height-xs);
+}
+
+@media (max-width: 768px) {
+    .page-btn {
+        width: 40vw;
+    }
+}
