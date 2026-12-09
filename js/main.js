@@ -53,7 +53,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Раздел MARCA грузится быстро — не держим прелоадер стандартные 700мс.
   // history.html и workshop.html выставляют это сами в своих скриптах,
   // у shops.html и brand.html своего JS нет, поэтому делаем это здесь.
-  if ((path.includes('shops.html') || path.includes('brand.html')) && window.globalPreloader) {
+  // Корзина тоже: прелоадер нужен только чтобы скрыть появление элементов по очереди.
+  if ((path.includes('shops.html') || path.includes('brand.html') || path.includes('/cart.html')) && window.globalPreloader) {
     window.globalPreloader.minShowDuration = 250
   }
 
@@ -139,6 +140,8 @@ function waitForContentReady({ imageLimit = 8, timeout = 7000 } = {}) {
         '[data-all-products] img, [data-basics-products] img, .products-grid img, .banner img, .shops__block img, ' +
         // brand.html и collections.html — карточки разделов/коллекций
         '.collections-grid img, ' +
+        // cart.html — фото товаров в корзине
+        '.cart-item img, ' +
         // gallery.html — ждём только первый кадр, остальные блоки ниже первого экрана
         '.wrapper .gallery__block:nth-of-type(1) img'
       )
