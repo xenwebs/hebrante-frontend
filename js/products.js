@@ -1,6 +1,6 @@
 import { productCard } from "../components/product-card.js"
 import { getLanguage } from "./lang.js"
-import { mountCatalogSearch } from "./search.js"
+import { mountCatalogSearch, isGiftSearchItem } from "./search.js"
 import { isSoldOutForCard } from "./stock.js"
 
 const API_URL = "https://proper-gem-a18dd78c57.strapiapp.com"
@@ -65,7 +65,7 @@ export function mapProducts(items, lang) {
   }))
 }
 
-// Карточка бонуса в конце «Todo»: та же разметка, что у товара (product-card),
+// Карточка бонуса — первая в «Todo»: та же разметка, что у товара (product-card),
 // только ведёт на /pages/gift-card.html и вместо цены — «Desde 150.000»
 function giftCardCatalogCard(lang) {
   const from = lang === "en" ? "From" : "Desde"
@@ -77,7 +77,7 @@ function giftCardCatalogCard(lang) {
           srcset="/assets/image/gift-card.png 1x, /assets/image/gift-card@2x.png 2x"
           class="product-card__image product-card__image--main"
           alt="Gift card"
-          loading="lazy"
+          loading="eager"
           decoding="async"
           style="aspect-ratio: 1800 / 1984">
       </div>
@@ -111,8 +111,12 @@ export async function renderAllProducts(){
         items: data.data,
         initialQuery: params.get("q") || "",
         renderGrid: (items) => {
-          const list = mapProducts(items, getLanguage())
-          grid.innerHTML = list.map((p, i) => productCard(p, i)).join("")
+          // Бонус приходит из поиска отдельной меткой — рисуем его своей карточкой, первым
+          const hasGift = items.some(isGiftSearchItem)
+          const list = mapProducts(items.filter(i => !isGiftSearchItem(i)), getLanguage())
+          const cards = list.map((p, i) => productCard(p, i))
+          if (hasGift) cards.unshift(giftCardCatalogCard(getLanguage()))
+          grid.innerHTML = cards.join("")
         }
       })
       return
@@ -122,10 +126,9 @@ export async function renderAllProducts(){
 
     // index попадает в productCard вторым аргументом —
     // первые карточки рендерятся с loading="eager"
-    // Бонус (gift card) — сразу после товаров в наличии, перед распроданными
+    // Бонус (gift card) — первой карточкой в «Todo» (по просьбе клиентки)
     const cards = products.map((p, i) => productCard(p, i))
-    const firstSoldOut = products.findIndex(p => isSoldOutForCard(p))
-    cards.splice(firstSoldOut === -1 ? cards.length : firstSoldOut, 0, giftCardCatalogCard(lang))
+    cards.unshift(giftCardCatalogCard(lang))
     grid.innerHTML = cards.join("")
 
     console.log(`✅ Все продукты рендерены: ${products.length}`)

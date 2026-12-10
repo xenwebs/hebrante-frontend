@@ -9,7 +9,8 @@
 // • без учёта регистра и ударений («sueter» найдёт «SUÉTER»);
 // • слова в любом порядке: каждое слово запроса должно встретиться
 //   в названии (ES или EN) или в названии коллекции;
-// • распроданные товары — в конце списка.
+// • распроданные товары — в конце списка;
+// • бонус (gift card) тоже ищется: «gift card», «bono», «regalo», «tarjeta».
 
 import { getLanguage, getTranslation } from "./lang.js"
 import { getPriceView } from "./price.js"
@@ -24,14 +25,14 @@ const FALLBACK = {
     search_collections: "Colecciones:", search_all: "Ver todo",
     search_count_one: "1 resultado", search_count_many: "{n} resultados",
     search_empty: "No encontramos «{q}».", search_error: "No pudimos cargar los productos. Intenta de nuevo.",
-    search_sold_out: "Agotado", search_see_all: "Ver todos"
+    search_sold_out: "Agotado", search_see_all: "Ver todos", search_from: "Desde"
   },
   en: {
     search_open: "Search", search_placeholder: "Search", search_close: "Close",
     search_collections: "Collections:", search_all: "View all",
     search_count_one: "1 result", search_count_many: "{n} results",
     search_empty: "No results for “{q}”.", search_error: "We couldn't load the products. Try again.",
-    search_sold_out: "Sold out", search_see_all: "See all"
+    search_sold_out: "Sold out", search_see_all: "See all", search_from: "From"
   }
 }
 
@@ -91,6 +92,28 @@ function toSearchable(item, order) {
   return product
 }
 
+// ---------- бонус (gift card) ----------
+// Бонуса нет среди товаров Strapi — добавляем его в поиск отдельной записью.
+// raw — метка, по которой страница каталога рисует карточку бонуса
+// (products.js → isGiftSearchItem).
+const GIFT_RAW = Object.freeze({ __giftCard: true })
+export const isGiftSearchItem = (raw) => raw?.__giftCard === true
+
+const GIFT_ENTRY = {
+  raw: GIFT_RAW,
+  gift: true,
+  order: -1,
+  slug: null,
+  titleEs: "Gift card",
+  titleEn: "Gift card",
+  price: 150000,
+  image: "/assets/image/gift-card.png",
+  soldOut: false,
+  collection: null,
+  titleNorm: normalize("gift card bono de regalo"),
+  haystack: normalize("gift card giftcard bono bonos de regalo regalos tarjeta tarjeta regalo voucher")
+}
+
 const catalogUrl = (query) => `/pages/all.html?q=${encodeURIComponent(query.trim())}`
 
 function loadProducts() {
@@ -100,7 +123,7 @@ function loadProducts() {
         if (!res.ok) throw new Error(`get-products ${res.status}`)
         return res.json()
       })
-      .then(json => (json.data || []).map(toSearchable))
+      .then(json => [...(json.data || []).map(toSearchable), GIFT_ENTRY])
       .catch(err => {
         productsPromise = null // при следующем открытии попробуем ещё раз
         throw err
@@ -133,6 +156,16 @@ function search(products, query) {
 
 function cardHTML(p) {
   const lang = getLanguage()
+  if (p.gift) {
+    return `
+    <a class="search-card" href="/pages/gift-card.html">
+      <span class="search-card__media">
+        <img src="${p.image}" srcset="${p.image} 1x, /assets/image/gift-card@2x.png 2x" alt="" loading="lazy" decoding="async">
+      </span>
+      <span class="search-card__title">${escapeHTML(p.titleEs)}</span>
+      <span class="search-card__price">${escapeHTML(t("search_from"))}&nbsp;&nbsp;$${new Intl.NumberFormat("es-CO").format(p.price)}</span>
+    </a>`
+  }
   const title = escapeHTML(lang === "en" ? p.titleEn : p.titleEs)
   const price = getPriceView(p)
 
@@ -363,7 +396,7 @@ export function mountCatalogSearch({ items, initialQuery, renderGrid }) {
   const title = section?.querySelector("h1")
   if (!section) return
 
-  const list = items.map(toSearchable)
+  const list = [...items.map(toSearchable), GIFT_ENTRY]
 
   // Повторный вызов (смена языка, двойной вызов renderAllProducts) —
   // только обновляем данные и перерисовываем с тем, что уже в поле
