@@ -84,62 +84,78 @@ function sizeLabel(item) {
 }
 
 // ---------- HTML ----------
+// Дизайн повторяет сайт: шрифт Mohave Hebrante (тот же файл, что на сайте),
+// заголовки капсом, светло-серые скруглённые блоки для товаров и бонусов.
+//
+// Шрифт: @font-face работает в Apple Mail, iOS Mail и Outlook для Mac.
+// Gmail и Outlook для Windows веб-шрифты не поддерживают — там узкий
+// системный шрифт из списка ниже (Arial Narrow / Roboto Condensed / Arial).
+//
 // Логотип — тёмный с тонкой белой обводкой: Gmail в тёмной теме перекрашивает
 // фон письма, но не картинки, и без обводки тёмный логотип пропадал бы.
-// На белом фоне обводку не видно.
 //
-// Табличная вёрстка и инлайновые стили — так письмо одинаково выглядит
-// в Gmail, Outlook и Apple Mail. Mohave подгружается там, где клиент умеет
-// веб-шрифты (Apple Mail, iOS); остальные показывают Arial.
+// Табличная вёрстка и инлайновые стили — так письмо одинаково собирается
+// в Gmail, Outlook и Apple Mail.
 
-const C = { black: "#21271B", grey: "#6B6F66", line: "#E2E2E2", bg: "#F2F2F2", white: "#FFFFFF", green: "#3F7D3A" }
-const FONT = "'Mohave', 'Arial Narrow', Arial, Helvetica, sans-serif"
+const C = { black: "#21271B", grey: "#8A8A8A", bg: "#F2F2F2", white: "#FFFFFF", green: "#3F7D3A" }
+const FONT = "'Mohave Hebrante', 'Mohave', 'Arial Narrow', 'Roboto Condensed', sans-serif-condensed, Arial, Helvetica, sans-serif"
 
-const row = (label, value, { strong = false, color = C.black } = {}) => `
+// Готовые наборы стилей текста
+const T = {
+  title:   `font-family:${FONT};font-weight:300;font-size:28px;line-height:32px;color:${C.black};text-transform:uppercase;`,
+  heading: `font-family:${FONT};font-weight:300;font-size:20px;line-height:24px;color:${C.black};text-transform:uppercase;`,
+  body:    `font-family:${FONT};font-weight:300;font-size:15px;line-height:21px;color:${C.black};`,
+  caps:    `font-family:${FONT};font-weight:300;font-size:14px;line-height:18px;color:${C.black};text-transform:uppercase;`,
+  small:   `font-family:${FONT};font-weight:300;font-size:12px;line-height:16px;color:${C.grey};text-transform:uppercase;letter-spacing:0.3px;`
+}
+
+const row = (label, value, { color = C.black } = {}) => `
   <tr>
-    <td style="padding:6px 0;font-family:${FONT};font-size:15px;line-height:20px;color:${C.grey};text-transform:uppercase;letter-spacing:0.5px;${strong ? `color:${C.black};font-size:18px;` : ""}">${label}</td>
-    <td align="right" valign="top" style="padding:6px 0 6px 12px;font-family:${FONT};font-size:15px;line-height:20px;color:${color};white-space:nowrap;${strong ? "font-size:18px;" : ""}">${value}</td>
+    <td style="padding:7px 0;${T.caps}">${label}</td>
+    <td align="right" valign="top" style="padding:7px 0 7px 12px;${T.caps}color:${color};white-space:nowrap;">${value}</td>
   </tr>`
 
+// Каждый товар — в своём светло-сером скруглённом блоке, как на сайте
 function itemsHtml(items, images) {
   return items.map((item, i) => `
-    <tr>
-      <td width="88" valign="top" style="padding:12px 0;">
-        ${images[i] ? `<img src="${esc(images[i])}" width="72" alt="" style="display:block;width:72px;height:auto;border:0;background:${C.bg};">` : ""}
-      </td>
-      <td valign="top" style="padding:12px 0;font-family:${FONT};font-size:15px;line-height:20px;color:${C.black};">
-        <div style="text-transform:uppercase;">${esc(item.title)}</div>
-        <div style="color:${C.grey};">${esc(sizeLabel(item))}</div>
-        <div style="color:${C.grey};">Cantidad: ${Number(item.quantity) || 1}</div>
-      </td>
-      <td valign="top" align="right" style="padding:12px 0;font-family:${FONT};font-size:15px;line-height:20px;color:${C.black};white-space:nowrap;">
-        ${money((Number(item.price) || 0) * (Number(item.quantity) || 1))}
-      </td>
-    </tr>
-    <tr><td colspan="3" style="border-bottom:1px solid ${C.line};font-size:0;line-height:0;">&nbsp;</td></tr>`).join("")
+    <tr><td style="padding:0 0 8px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.bg};border-radius:16px;">
+        <tr>
+          <td width="96" valign="middle" style="padding:14px 0 14px 18px;">
+            ${images[i] ? `<img src="${esc(images[i])}" width="72" alt="" style="display:block;width:72px;height:auto;border:0;">` : ""}
+          </td>
+          <td valign="top" style="padding:18px 8px 18px 14px;">
+            <div style="${T.caps}">${esc(item.title)}</div>
+            <div style="${T.small}padding-top:10px;">${esc(sizeLabel(item))}</div>
+            <div style="${T.small}padding-top:4px;">Cantidad: ${Number(item.quantity) || 1}</div>
+          </td>
+          <td valign="top" align="right" style="padding:18px 18px 18px 8px;${T.caps}white-space:nowrap;">
+            ${money((Number(item.price) || 0) * (Number(item.quantity) || 1))}
+          </td>
+        </tr>
+      </table>
+    </td></tr>`).join("")
 }
 
 function giftCardsHtml(cards, siteUrl) {
   if (!cards.length) return ""
   const many = cards.length > 1
   return `
-    <tr><td style="padding:32px 0 8px;font-family:${FONT};font-size:20px;line-height:26px;color:${C.black};text-transform:uppercase;">
-      ${many ? "Tus bonos de regalo" : "Tu bono de regalo"}
-    </td></tr>
-    <tr><td style="padding:0 0 16px;font-family:${FONT};font-size:15px;line-height:21px;color:${C.grey};">
+    <tr><td style="padding:36px 0 12px;${T.heading}">${many ? "Tus bonos de regalo" : "Tu bono de regalo"}</td></tr>
+    ${cards.map(card => `
+    <tr><td style="padding:0 0 8px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.bg};border-radius:16px;">
+        <tr><td align="center" style="padding:24px 16px 6px;${T.small}">Gift card · ${money(card.initial_amount)}</td></tr>
+        <tr><td align="center" style="padding:4px 16px;font-family:${FONT};font-weight:400;font-size:30px;line-height:36px;letter-spacing:3px;color:${C.black};">${esc(card.code)}</td></tr>
+        <tr><td align="center" style="padding:6px 16px 24px;${T.small}">Válido hasta el ${esc(longDate(card.valid_until))}</td></tr>
+      </table>
+    </td></tr>`).join("")}
+    <tr><td style="padding:8px 0 0;${T.body}">
       Para usar${many ? " un bono" : "lo"}, ingresa el código en el checkout de
       <a href="${esc(siteUrl)}" style="color:${C.black};">hebrantecolombia.com</a>.
       Puedes regalar${many ? "los" : "lo"}: reenvía este correo o comparte el código.
       Se puede usar en varias compras hasta agotar el saldo.
-    </td></tr>
-    ${cards.map(card => `
-    <tr><td style="padding:0 0 12px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${C.black};border-radius:12px;">
-        <tr><td align="center" style="padding:20px 16px 4px;font-family:${FONT};font-size:14px;line-height:18px;color:${C.grey};text-transform:uppercase;letter-spacing:1px;">Gift card · ${money(card.initial_amount)}</td></tr>
-        <tr><td align="center" style="padding:4px 16px;font-family:'Courier New', Courier, monospace;font-size:26px;line-height:34px;font-weight:bold;letter-spacing:2px;color:${C.black};">${esc(card.code)}</td></tr>
-        <tr><td align="center" style="padding:4px 16px 20px;font-family:${FONT};font-size:14px;line-height:18px;color:${C.grey};">Válido hasta el ${esc(longDate(card.valid_until))}</td></tr>
-      </table>
-    </td></tr>`).join("")}`
+    </td></tr>`
 }
 
 export function renderOrderEmail({ order, cards, images, siteUrl }) {
@@ -159,7 +175,7 @@ export function renderOrderEmail({ order, cards, images, siteUrl }) {
     discount ? row(`Descuento${order.promoCode ? ` <span style="white-space:nowrap;">(${esc(order.promoCode)})</span>` : ""}`, `−${money(discount)}`, { color: C.green }) : "",
     giftOnly ? "" : row("Envío", shipping ? money(shipping) : "Gratis"),
     giftPaid ? row(`Bono de regalo${order.giftCardCode ? ` <span style="white-space:nowrap;">(${esc(order.giftCardCode)})</span>` : ""}`, `−${money(giftPaid)}`, { color: C.green }) : "",
-    row("Total pagado", money(paid), { strong: true })
+    row("Total pagado", money(paid))
   ].join("")
 
   const address = giftOnly ? "" : [
@@ -183,29 +199,39 @@ export function renderOrderEmail({ order, cards, images, siteUrl }) {
 <meta name="color-scheme" content="light">
 <meta name="supported-color-schemes" content="light">
 <title>HEBRANTE</title>
-<link href="https://fonts.googleapis.com/css2?family=Mohave:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  @font-face {
+    font-family: 'Mohave Hebrante';
+    src: url('${esc(siteUrl)}/assets/fonts/mohave-hebrante.woff2') format('woff2');
+    font-weight: 300 700;
+    font-style: normal;
+  }
+  /* узкие экраны: меньше полей у карточки, чтобы товарам было где поместиться */
+  @media (max-width: 480px) {
+    .card-pad { padding: 32px 20px 28px !important; }
+    .outer-pad { padding: 16px 8px !important; }
+  }
+</style>
 </head>
 <body style="margin:0;padding:0;background:${C.bg};">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;">${esc(preheader)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.bg};">
-  <tr><td align="center" style="padding:32px 12px;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:${C.white};border-radius:16px;">
-      <tr><td style="padding:40px 32px 32px;">
+  <tr><td class="outer-pad" align="center" style="padding:40px 12px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:${C.white};border-radius:24px;">
+      <tr><td class="card-pad" style="padding:40px 32px 36px;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
 
-          <tr><td align="center" style="padding:0 0 32px;">
+          <tr><td align="center" style="padding:0 0 40px;">
             <a href="${esc(siteUrl)}"><img src="${esc(siteUrl)}/assets/image/email/logo.png" width="124" alt="HEBRANTE" style="display:block;width:124px;height:auto;border:0;"></a>
           </td></tr>
 
-          <tr><td style="font-family:${FONT};font-size:28px;line-height:34px;color:${C.black};text-transform:uppercase;padding:0 0 12px;">
-            ¡Gracias por tu compra${name ? `, ${name}` : ""}!
-          </td></tr>
-          <tr><td style="font-family:${FONT};font-size:16px;line-height:22px;color:${C.black};padding:0 0 8px;">${intro}</td></tr>
-          <tr><td style="font-family:${FONT};font-size:14px;line-height:20px;color:${C.grey};padding:0 0 8px;">Pedido #${esc(ref)}</td></tr>
+          <tr><td style="padding:0 0 20px;${T.title}">¡Gracias por tu compra${name ? `, ${name}` : ""}!</td></tr>
+          <tr><td style="padding:0 0 16px;${T.body}">${intro}</td></tr>
+          <tr><td style="padding:0;${T.small}">Pedido #${esc(ref)}</td></tr>
 
           ${giftCardsHtml(cards, siteUrl)}
 
-          <tr><td style="padding:24px 0 0;font-family:${FONT};font-size:20px;line-height:26px;color:${C.black};text-transform:uppercase;">Resumen del pedido</td></tr>
+          <tr><td style="padding:36px 0 12px;${T.heading}">Resumen del pedido</td></tr>
           <tr><td>
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${itemsHtml(items, images)}</table>
           </td></tr>
@@ -214,16 +240,17 @@ export function renderOrderEmail({ order, cards, images, siteUrl }) {
           </td></tr>
 
           ${address ? `
-          <tr><td style="padding:32px 0 8px;font-family:${FONT};font-size:20px;line-height:26px;color:${C.black};text-transform:uppercase;">Dirección de envío</td></tr>
-          <tr><td style="font-family:${FONT};font-size:15px;line-height:22px;color:${C.black};">${address}</td></tr>` : ""}
+          <tr><td style="padding:36px 0 12px;${T.heading}">Dirección de envío</td></tr>
+          <tr><td style="${T.body}">${address}</td></tr>` : ""}
 
-          <tr><td style="padding:40px 0 0;font-family:${FONT};font-size:14px;line-height:20px;color:${C.grey};">
+          <tr><td style="padding:40px 0 0;${T.body}color:${C.grey};">
             ¿Tienes preguntas? Responde a este correo o escríbenos por
             <a href="https://wa.me/${WHATSAPP}" style="color:${C.black};">WhatsApp</a>.
           </td></tr>
-          <tr><td style="padding:16px 0 0;font-family:${FONT};font-size:14px;line-height:20px;color:${C.grey};">
-            <a href="${esc(siteUrl)}" style="color:${C.black};">hebrantecolombia.com</a> ·
-            <a href="https://www.instagram.com/hebrantecolombia" style="color:${C.black};">Instagram</a>
+          <tr><td style="padding:12px 0 0;${T.small}">
+            <a href="${esc(siteUrl)}" style="color:${C.black};text-decoration:none;">hebrantecolombia.com</a>
+            &nbsp;·&nbsp;
+            <a href="https://www.instagram.com/hebrantecolombia" style="color:${C.black};text-decoration:none;">Instagram</a>
           </td></tr>
 
         </table>
