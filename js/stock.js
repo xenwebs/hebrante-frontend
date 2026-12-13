@@ -6,7 +6,17 @@
 // Если логика остатков когда-нибудь поменяется — правим только этот файл.
 
 const SIZES = ['xs', 's', 'm', 'l', 'xl']
-const ONESIZE_KEY = 'xxs'   // у onesize-товаров остаток лежит в поле xxs
+
+// Остаток товара без размера (onesize).
+// В таблице INVENTARIO клиентка пишет его в колонку XS — туда же его списывает
+// сервер после продажи (netlify/functions/lib/stock.js). Исторически сайт читал
+// поле xxs, поэтому берём большее из xxs и xs: работает при любом раскладе
+// Apps Script, который переносит таблицу в Strapi.
+const ONESIZE_KEYS = ['xxs', 'xs']
+export function onesizeStock(stockBySize) {
+  const stock = stockBySize || {}
+  return Math.max(...ONESIZE_KEYS.map(key => Number(stock[key]) || 0))
+}
 
 // ✅ Есть ли у объекта товара данные об остатках вообще?
 //
@@ -18,17 +28,17 @@ export function hasStockData(product) {
   const stock = product?.stock_by_size
   if (!stock || typeof stock !== 'object') return false
 
-  const keys = product?.onesize ? [ONESIZE_KEY] : SIZES
+  const keys = product?.onesize ? ONESIZE_KEYS : SIZES
   return keys.some(key => stock[key] !== undefined && stock[key] !== null)
 }
 
 // ✅ Строгая проверка: товар полностью распродан?
-// onesize → смотрим поле xxs, многоразмерный → все размеры должны быть <= 0.
+// onesize → onesizeStock (xxs или xs), многоразмерный → все размеры должны быть <= 0.
 // Поведение то же, что было в product.js: нет данных → распродан.
 // Использовать там, где данные гарантированно есть (страница товара, populate=*).
 export function isProductSoldOut(product) {
   if (product?.onesize) {
-    return Number(product.stock_by_size?.[ONESIZE_KEY] || 0) <= 0
+    return onesizeStock(product.stock_by_size) <= 0
   }
   return SIZES.every(size => Number(product?.stock_by_size?.[size] || 0) <= 0)
 }

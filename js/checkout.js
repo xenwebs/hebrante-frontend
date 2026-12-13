@@ -1,4 +1,5 @@
 import { getCart, clearCart, isGiftItem, GIFT_CARD } from "./cart.js"
+import { onesizeStock } from "./stock.js"
 import { renderCartItems } from "./cart-item.js"
 import { initHeader } from "./header.js"  // ← ДОБАВЬ!
 import { initFooter } from "./footer.js"  // ← ДОБАВЬ!
@@ -552,8 +553,8 @@ async function validateStock(cart) {
       // ✅ СПЕЦИАЛЬНАЯ ЛОГИКА ДЛЯ ONESIZE ТОВАРОВ
       let availableStock = 0
       if (item.size === "onesize") {
-        // Для onesize товаров берем сток из xxs
-        availableStock = stock['xxs'] || 0
+        // Для onesize товаров — колонка XS таблицы (см. onesizeStock в stock.js)
+        availableStock = onesizeStock(stock)
       } else {
         // Для обычных товаров берем по размеру
         availableStock = stock[item.size.toLowerCase()] || 0

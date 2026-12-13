@@ -1,4 +1,5 @@
 import { showMiniCart } from "./mini-cart.js"
+import { onesizeStock } from "./stock.js"
 
 const CART_KEY = "cart"
 
@@ -58,8 +59,8 @@ async function checkStock(product) {
     // ✅ СПЕЦИАЛЬНАЯ ЛОГИКА ДЛЯ ONESIZE ТОВАРОВ
     let availableStock = 0
     if (product.size === "onesize") {
-      // Для onesize товаров берем сток из xxs
-      availableStock = stock['xxs'] || 0
+      // Для onesize товаров — колонка XS таблицы (см. onesizeStock в stock.js)
+      availableStock = onesizeStock(stock)
     } else {
       // Для обычных товаров берем по размеру
       availableStock = stock[product.size.toLowerCase()] || 0
@@ -217,7 +218,7 @@ export async function increaseQuantity(id, size) {
   // ✅ СПЕЦИАЛЬНАЯ ЛОГИКА ДЛЯ ONESIZE
   let availableStock = 0
   if (item.size === "onesize") {
-    availableStock = stock['xxs'] || 0
+    availableStock = onesizeStock(stock)
   } else {
     availableStock = stock[item.size.toLowerCase()] || 0
   }

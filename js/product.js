@@ -3,7 +3,7 @@ import { initMiniCart } from "./mini-cart.js"
 import { initSizeHelper } from "./size-helper.js"
 import { getLanguage, translatePage, initLanguage } from "./lang.js"
 import { getPriceView, getFinalPrice } from "./price.js"
-import { isProductSoldOut } from "./stock.js"   // ✅ общая логика наличия (раньше жила в этом файле)
+import { isProductSoldOut, onesizeStock } from "./stock.js"   // ✅ общая логика наличия (раньше жила в этом файле)
 
 const API_URL = "https://proper-gem-a18dd78c57.strapiapp.com"
 
@@ -332,8 +332,8 @@ function initProductUI(product) {
       addToCartBtn.onclick = null;
 
       addToCartBtn.addEventListener("click", () => {
-        // Для onesize товаров сток берётся из xxs поля
-        const stock = Number(product.stock_by_size?.xxs)
+        // Для onesize товаров — колонка XS таблицы (см. onesizeStock в stock.js)
+        const stock = onesizeStock(product.stock_by_size)
 
         if (stock <= 0) {
           alert("Este producto no está disponible")
