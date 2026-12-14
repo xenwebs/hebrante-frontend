@@ -264,7 +264,8 @@ function renderProduct(product) {
         ${soldOut ? soldOutText : 'Añadir al carrito'}
       </button>
 
-      <div class="accordion">
+      <!-- Описание открыто сразу (active); остальные блоки свёрнуты -->
+      <div class="accordion active">
         <button class="accordion__header">
           <span data-i18n="description">Descripción</span>
           <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 9L12 15L18 9" stroke="#1E110D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
