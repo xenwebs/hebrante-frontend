@@ -7,6 +7,7 @@
 //   остаток = initial_amount
 //           − сумма giftCardAmount оплаченных заказов с этим кодом
 //           − сумма giftCardAmount заказов "pending" моложе RESERVE_MINUTES
+//           − used_in_store (потрачено в физическом магазине, вписывают в Strapi)
 // Вторая строка — «бронь»: пока человек на странице оплаты Bold, его часть
 // бонуса не может потратить кто-то другой с тем же кодом. Неоплаченный заказ
 // через RESERVE_MINUTES перестаёт держать бронь сам — ничего чистить не нужно.
@@ -125,8 +126,12 @@ export async function checkGiftCard(rawCode, { excludeOrderId = null } = {}) {
   if (card.is_active === false) return { error: "inactive" }
   if (card.valid_until && card.valid_until < todayInBogota()) return { error: "expired" }
 
+  // Онлайн-заказы (оплаченные + бронь) и то, что потрачено в физическом магазине
+  // (used_in_store клиентка вписывает в Strapi руками) — та же формула, что
+  // у поля balance в Strapi (src/utils/gift-card-balance.ts)
   const used = await spentAndReserved(card.code, excludeOrderId)
-  const balance = Math.max(0, Number(card.initial_amount) - used)
+  const usedInStore = Math.max(0, Number(card.used_in_store) || 0)
+  const balance = Math.max(0, Number(card.initial_amount) - used - usedInStore)
   if (balance <= 0) return { error: "empty" }
 
   return { card, balance }
