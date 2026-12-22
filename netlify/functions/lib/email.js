@@ -282,7 +282,9 @@ function renderText({ order, cards }) {
 
 // ---------- отправка ----------
 
-export async function sendOrderEmail(documentId, { siteUrl }) {
+// idempotencyKey — для повторной отправки (resend-order-email.js): обычный ключ
+// order-<id> Resend держит сутки, и повтор с ним просто не уйдёт
+export async function sendOrderEmail(documentId, { siteUrl, idempotencyKey } = {}) {
   const key = (process.env.RESEND_API_KEY || "").trim()
   if (!key) throw new Error("RESEND_API_KEY no está configurado")
 
@@ -322,7 +324,7 @@ export async function sendOrderEmail(documentId, { siteUrl }) {
       headers: {
         Authorization: `Bearer ${key}`,
         "Content-Type": "application/json",
-        "Idempotency-Key": `order-${documentId}`
+        "Idempotency-Key": idempotencyKey || `order-${documentId}`
       },
       body: JSON.stringify(payload),
       signal: ctrl.signal
