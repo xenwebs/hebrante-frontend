@@ -4483,6 +4483,23 @@ select.form-input {
     }
 }
 
+/* CHECKOUT: подсказка про Nequi над кнопкой оплаты */
+.nequi-note {
+    margin: 0;
+    padding: var(--space-sm);
+    border: 1px solid var(--color-black);
+    border-radius: var(--radius);
+    font-family: var(--font-main);
+    font-size: var(--text-md);
+    font-weight: var(--text-light);
+    line-height: 1.4;
+    color: var(--color-black);
+}
+
+.nequi-note strong {
+    font-weight: var(--text-bold);
+}
+
 /* =====================================================================
    CHECKOUT: код (промокод или бонус) — свёрнут в вопрос
    ===================================================================== */

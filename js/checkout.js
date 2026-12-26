@@ -201,6 +201,10 @@ function updateTotals(cart) {
   if (totalEl) {
     totalEl.textContent = `$${formatter.format(total)}`
   }
+
+  // Бонус покрыл всю сумму — оплаты через Bold не будет, подсказка про Nequi не нужна
+  const nequiNote = document.getElementById("nequi-note")
+  if (nequiNote) nequiNote.hidden = total === 0
   
   if (submitBtn) {
     submitBtn.textContent = `Confirmar Pedido`

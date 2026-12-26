@@ -263,6 +263,11 @@
                     </form>
                      <!-- STEP 4: одна кнопка — создаёт заказ, затем открывает оплату Bold -->
                     <div class="checkout-actions">
+                        <!-- Экран ожидания Nequi — на стороне Bold, изменить его нельзя, поэтому предупреждаем здесь -->
+                        <p class="nequi-note" id="nequi-note">
+                            <strong>¿Pagas con Nequi?</strong>
+                            Después de continuar en Bold, abre tu app Nequi y aprueba el pago. Tu compra se confirma solo cuando lo apruebas.
+                        </p>
                         <button type="submit" form="checkout-form" id="submit-btn" class="checkout-btn">
                             Confirmar Pedido
                         </button>
