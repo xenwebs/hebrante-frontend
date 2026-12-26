@@ -4483,21 +4483,17 @@ select.form-input {
     }
 }
 
-/* CHECKOUT: подсказка про Nequi над кнопкой оплаты */
+/* CHECKOUT: подсказка про Nequi под кнопкой оплаты */
 .nequi-note {
     margin: 0;
-    padding: var(--space-sm);
-    border: 1px solid var(--color-black);
-    border-radius: var(--radius);
     font-family: var(--font-main);
-    font-size: var(--text-md);
+    font-size: var(--text-sm);
     font-weight: var(--text-light);
     line-height: 1.4;
+    text-align: center;
+    text-wrap: balance;
     color: var(--color-black);
-}
-
-.nequi-note strong {
-    font-weight: var(--text-bold);
+    opacity: 0.75;
 }
 
 /* =====================================================================
