@@ -14,6 +14,9 @@
  */
 
 const CONFIG = {
+  // ⏸ Временно выключена на всём сайте. Чтобы вернуть — поставить true
+  enabled: false,
+
   // Номер: код страны, без "+" и пробелов
   phone: '573502245614',
 
@@ -60,6 +63,7 @@ const ICON = `
 export function initWhatsAppButton() {
   const path = window.location.pathname
 
+  if (!CONFIG.enabled) return                               // временно выключена
   if (window.HebranteWhatsApp) return                       // уже инициализирована
   if (document.body.dataset.whatsapp === 'off') return
   if (CONFIG.hideOn.some(re => re.test(path))) return
