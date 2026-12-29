@@ -371,20 +371,17 @@ body.menu-open {
     gap: var(--space-sm);
 }
 
+/* Иконка соцсети — без рамки и фона, только сама иконка */
 .footer__media-btn {
     display: flex;
     justify-content: center;
     align-items: center;
-    width: var(--space-lg);
-    height: var(--space-lg);
-    border: var(--border-white);
-    border-radius: var(--radius-lg);
 }
 
 .footer__media-btn img {
     display: block;
-    width: var(--space-sm);
-    height: var(--space-sm);
+    width: var(--space-md);
+    height: var(--space-md);
 }
 
 .footer__nav {
@@ -454,16 +451,6 @@ body.menu-open {
     transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-/* Заполненное состояние: инпут прозрачный, кнопка белая */
-.footer__contact-form.is-filled .footer__form__input {
-    background: transparent !important;
-    color: var(--color-white);
-}
-
-.footer__contact-form.is-filled .footer__form__btn {
-    background: var(--color-white);
-    color: var(--color-black);
-}
 
 /* --------- CONTAINERS --------- */
 
@@ -2717,16 +2704,12 @@ select.has-error {
     display: flex;
     justify-content: center;
     align-items: center;
-    width: 10vw;
-    height: 10vw;
-    border: 2px solid var(--color-white);
-    border-radius: var(--radius-lg);
 }
 
 .footer__media-btn img {
     display: block;
-    width: var(--space-xl);
-    height: var(--space-xl);
+    width: 7vw;
+    height: 7vw;
 }
 
 .footer__nav {

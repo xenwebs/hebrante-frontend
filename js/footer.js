@@ -11,8 +11,9 @@ export function initFooter() {
   if (form.dataset.initialized) return
   form.dataset.initialized = "true"
 
-  // Переключает состояние формы: когда в инпуте корректный email,
-  // инпут становится прозрачным, а кнопка — белой (стили в CSS)
+  // Класс is-filled — когда в инпуте корректный email. Сейчас внешний вид
+  // от него не зависит (поле всегда прозрачное, кнопка всегда белая),
+  // оставлен как хук на случай, если захочется выделять заполненную форму
   const updateFilledState = () => {
     const hasEmail = input.value.trim() !== "" && input.checkValidity()
     form.classList.toggle("is-filled", hasEmail)

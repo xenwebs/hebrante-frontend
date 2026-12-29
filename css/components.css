@@ -89,8 +89,9 @@
     max-width: 20vw;
 }
 
+/* Поле подписки — без заливки, только белая рамка; кнопка — залитая белым */
 .footer__form__input {
-    background: var(--color-white);
+    background: transparent;
     border: var(--border-white);
     border-radius: var(--radius);
     padding: 0 1vw;
@@ -98,7 +99,19 @@
     font-size: var(--text-sm);
     text-decoration: none;
     text-transform: var(--text-uppercase);
-    color: var(--color-black);
+    color: var(--color-white);
+}
+
+.footer__form__input::placeholder {
+    color: var(--color-white);
+    opacity: 0.5;
+}
+
+/* Автозаполнение браузера красит поле в свой цвет — возвращаем прозрачный фон */
+.footer__form__input:-webkit-autofill {
+    -webkit-text-fill-color: var(--color-white);
+    -webkit-box-shadow: 0 0 0 100vw var(--color-black) inset;
+    caret-color: var(--color-white);
 }
 
 .footer__form__btn {
@@ -108,9 +121,10 @@
     text-transform: var(--text-uppercase);
     font-weight: var(--text-light);
     border: var(--border-white);
-    background: none;
+    background: var(--color-white);
     border-radius: var(--radius);
-    color: var(--color-white);
+    color: var(--color-black);
+    cursor: pointer;
 }
 
 @media (max-width: 768px) { 
