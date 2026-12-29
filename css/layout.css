@@ -4617,3 +4617,11 @@ select.form-input {
         width: 40vw;
     }
 }
+
+/* Страница товара и бонуса: меньше отступ сверху, чем у общего .container (10vh).
+   Только десктоп — на телефоне у .container и так 2vh */
+@media (min-width: 769px) {
+    .container.container--product {
+        padding-top: var(--page-top);
+    }
+}
