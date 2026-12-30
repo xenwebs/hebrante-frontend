@@ -4625,3 +4625,30 @@ select.form-input {
         padding-top: var(--page-top);
     }
 }
+
+/* ==========================================================
+   Калькулятор размера (модалка «¿Cuál es mi talla?»):
+   горизонтальный отступ в полях чуть меньше, чем в checkout,
+   у списка Fit стрелка стоит на том же расстоянии от правого края,
+   что и текст от левого
+   ========================================================== */
+.size-form {
+    --size-field-pad: calc(var(--space-sm) * 0.7);
+    --size-arrow: var(--space-sm);
+}
+
+.size-form .form-group input,
+.size-form .form-group select {
+    padding-left: var(--size-field-pad);
+    padding-right: var(--size-field-pad);
+}
+
+.size-form .form-group select {
+    -webkit-appearance: none;
+    appearance: none;
+    /* отступ справа = отступ + стрелка + такой же отступ между текстом и стрелкой */
+    padding-right: calc(var(--size-field-pad) * 2 + var(--size-arrow));
+    background: #FFFFFF url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'><path d='M6 9l6 6 6-6' stroke='%2321271B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>") no-repeat right var(--size-field-pad) center / var(--size-arrow);
+    color: var(--color-black);
+    cursor: pointer;
+}
