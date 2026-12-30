@@ -4652,3 +4652,9 @@ select.form-input {
     color: var(--color-black);
     cursor: pointer;
 }
+
+/* Кнопки мини-корзины — текст чуть мельче обычного (0.9vw на десктопе, ~3.15vw
+   на телефоне). Через .mini-cart, чтобы перебить .btn-lg у «Ver mi carrito» */
+.mini-cart .mini-cart__btn {
+    font-size: calc(var(--text-md) * 0.9);
+}
