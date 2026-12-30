@@ -29,6 +29,8 @@ export function initSizeHelper(productData) {
     sizeBtn.addEventListener("click", () => {
       modal.classList.remove("hidden")
       form.reset()
+      // После прошлого расчёта форма была спрятана — показываем её снова
+      form.style.display = ""
       result.classList.add("hidden")
     })
   }
@@ -64,7 +66,7 @@ export function initSizeHelper(productData) {
   // Пересчитать
   recalculateBtn?.addEventListener("click", () => {
     form.reset()
-    form.style.display = "flex"
+    form.style.display = ""
     result.classList.add("hidden")
   })
 
@@ -96,9 +98,10 @@ chooseSizeBtn?.addEventListener("click", () => {
 
 // Алгоритм подбора размера
 function calculateSize(height, weight, fit, sizes, fitCoefficients) {
+  // Ключи как в Strapi (fitCoefficients): regular / oversized / slim
   const coefficient = fitCoefficients?.[fit] || {
     regular: 1.0,
-    oversize: 1.15,
+    oversized: 1.15,
     slim: 0.95
   }[fit] || 1.0
    console.log("🔍 calculateSize вызвана с sizes:", sizes)
@@ -163,15 +166,13 @@ function calculateSize(height, weight, fit, sizes, fitCoefficients) {
 
 // Показать результат
 function displayResult(height, weight, fit, size) {
-  const fitNames = {
-    regular: "Regular fit",
-    oversized: "Oversize",
-    slim: "Slim"
-  }
+  // Название фита — тот же текст, что в выпадающем списке (Regular / Oversize / Slim)
+  const fitSelect = document.getElementById("fit")
+  const fitName = fitSelect?.selectedOptions?.[0]?.textContent.trim() || fit
 
   document.getElementById("result-height").textContent = height
   document.getElementById("result-weight").textContent = weight
-  document.getElementById("result-fit").textContent = fitNames[fit]
+  document.getElementById("result-fit").textContent = fitName
   document.getElementById("recommended-size-text").textContent = size.toUpperCase()
   
   // Опционально добавь информацию о размере
