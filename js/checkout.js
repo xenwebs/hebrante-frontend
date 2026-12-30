@@ -82,8 +82,44 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   // Initialize checkout
-  await initCheckout()
+  const ready = await initCheckout()
+  // Пустая корзина — уходим в /pages/cart.html, прелоадер не трогаем
+  if (ready !== false) await hidePreloaderWhenReady()
 })
+
+// Прелоадер уходит, только когда страница собрана целиком: шапка и футер
+// подгружены, сводка заказа отрисована, её фото и шрифт загружены.
+// Каждое ожидание ограничено по времени — на медленной сети страница всё равно
+// откроется (и есть общая страховка в preloader.js — 8 секунд).
+async function hidePreloaderWhenReady() {
+  const preloader = window.globalPreloader
+  if (!preloader) return
+  preloader.minShowDuration = 250   // как на корзине: короткий, без лишнего ожидания
+
+  const waitFor = (check, ms) => new Promise(resolve => {
+    const started = Date.now()
+    const tick = () => (check() || Date.now() - started > ms) ? resolve() : requestAnimationFrame(tick)
+    tick()
+  })
+  const filled = (id) => (document.getElementById(id)?.innerHTML || "").trim() !== ""
+
+  await waitFor(() => filled("header") && filled("footer"), 4000)
+
+  const images = [...document.querySelectorAll("#order-items img")].filter(img => !img.complete)
+  await Promise.race([
+    Promise.all(images.map(img => new Promise(resolve => {
+      img.addEventListener("load", resolve, { once: true })
+      img.addEventListener("error", resolve, { once: true })
+    }))),
+    new Promise(resolve => setTimeout(resolve, 5000))
+  ])
+
+  try { await document.fonts?.ready } catch (e) {}
+  // два кадра — браузер успевает разложить и нарисовать страницу
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+
+  preloader.hide(150)
+}
 
 async function loadComponent(id, path, callback) {
   try {
@@ -110,7 +146,7 @@ async function initCheckout() {
     if (!cart || cart.length === 0) {
       console.warn("Carrito vacío, redirigiendo...")
       window.location.href = "/pages/cart.html"
-      return
+      return false
     }
 
     giftOnlyCart = cart.every(isGiftItem)

@@ -4658,3 +4658,15 @@ select.form-input {
 .mini-cart .mini-cart__btn {
     font-size: calc(var(--text-md) * 0.9);
 }
+
+/* Checkout: отступ от блока кода до «Confirmar pedido» — такой же, как между
+   остальными блоками формы (gap колонки), без лишних margin сверху и без места
+   под пустые строки ошибки / «Código aplicado» */
+.checkout__form-section > .checkout-actions {
+    margin-top: 0;
+}
+
+#code-section .form-error:empty,
+#code-section .promo-success:empty {
+    display: none;
+}

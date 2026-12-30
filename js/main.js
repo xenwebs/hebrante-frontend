@@ -113,7 +113,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     // текст политики приходит из Strapi — прячет прелоадер shipping-policy.js
     'shipping_policy.html',
     // заказ приходит из Strapi — прячет прелоадер order-confirmation.js
-    'order-confirmation.html'
+    'order-confirmation.html',
+    // сводка заказа и её фото рисуются в checkout.js — он и прячет прелоадер
+    'checkout.html'
   ].some(page => path.includes(page))
 
   if (!managesOwnPreloader) {
