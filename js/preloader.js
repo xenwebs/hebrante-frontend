@@ -242,6 +242,17 @@ class GlobalPreloader {
     this.notificarDone();
   }
 
+  // Скрыть сразу и без анимации исчезания (возврат «назад» из bfcache:
+  // страница уже готова, мигание прелоадера там ни к чему)
+  hideInstantly() {
+    const el = this.preloader;
+    if (!el) return;
+    el.style.transition = 'none';
+    this.hideImmediately();
+    void el.offsetHeight;                 // применяем без transition
+    requestAnimationFrame(() => { el.style.transition = ''; });
+  }
+
   // страховка: если рендер упал с ошибкой — не оставляем юзера на белом экране
   startSafetyNet(ms = 8000) {
     this.safetyTimeout = setTimeout(() => {
@@ -262,6 +273,15 @@ globalPreloader.startSafetyNet(8000);
 if (globalPreloader.preloader) globalPreloader.initLogo();
 else document.addEventListener('DOMContentLoaded', () => globalPreloader.initLogo());
 
+// Вернулись кнопкой «назад» / «вперёд», но браузер не достал страницу из bfcache,
+// а загрузил заново (так бывает в Safari и когда bfcache переполнен). Файлы при
+// этом уже в кэше и всё появляется почти сразу — короткая вспышка прелоадера
+// выглядит хуже, чем без него. Поэтому при такой навигации прелоадер не показываем.
+try {
+  const nav = performance.getEntriesByType('navigation')[0];
+  if (nav && nav.type === 'back_forward') globalPreloader.hideInstantly();
+} catch (e) {}
+
 // ❌ УБРАН авто-hide на DOMContentLoaded — теперь этим управляет main.js
 
 // если разметки прелоадера на странице нет, hide() выходит раньше времени
@@ -274,8 +294,15 @@ window.addEventListener('beforeunload', () => {
   globalPreloader.show({ restart: false });
 });
 
+// Возврат кнопкой «назад» / «вперёд»: браузер достаёт страницу из bfcache
+// целиком, уже загруженной — прелоадер не нужен.
+// • pagehide: страница уходит в bfcache — прячем прелоадер, который показал
+//   beforeunload, чтобы при возврате она восстановилась уже без него;
+// • pageshow: страховка, если браузер всё же вернул её с прелоадером.
+window.addEventListener('pagehide', (event) => {
+  if (event.persisted) globalPreloader.hideInstantly();
+});
+
 window.addEventListener('pageshow', (event) => {
-  if (event.persisted) {
-    globalPreloader.hide(200);
-  }
+  if (event.persisted) globalPreloader.hideInstantly();
 });
